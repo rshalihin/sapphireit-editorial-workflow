@@ -9,12 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 "Seams + governance." Add-ons can now change the workflow per post without
 editing core, and site owners can show who approved what, how AI was used,
-and export the whole audit trail.
+and export the whole audit trail. This is also the release that ships
+alongside the paid Pro add-on, which is bought on
+[sapphireitlabs.com](https://sapphireitlabs.com/editorial-workflow/), never
+inside WordPress.
 
-Every new feature is off until a site owner turns it on. Upgrading from 1.1.0
-changes no behaviour and needs no database migration: the schema is unchanged,
-`sit_cwm_db_version` stays `1.0.0`, and no capability is added. Existing posts
-read *Not declared* for AI use.
+Every new workflow feature is off until a site owner turns it on. Upgrading
+from 1.0.0 or 1.1.0 changes no workflow behaviour and needs no database
+migration: the schema is unchanged, `sit_cwm_db_version` stays `1.0.0`, and no
+capability is added. Existing posts read *Not declared* for AI use. What does
+change on upgrade: the admin menu moves (see *Changed*), and managers see a
+plain *Pro* link and a few dismissible hints on the plugin's own screens.
 
 ### Added
 
@@ -69,6 +74,27 @@ read *Not declared* for AI use.
   memory. Cells that start with `=`, `+`, `-`, `@`, tab or CR are neutralised
   so spreadsheets open them as text.
 
+**Edits after review**
+
+- An approval records a fingerprint of what was approved: a SHA-256 of the
+  title, content and excerpt (`content_hash`) and the latest revision id, in
+  the approval's activity row.
+- An edit to the title, content or excerpt made after review started (outside
+  Draft, Writing and Needs Changes) is written to the activity history as
+  *Content edited after review started*. Autosaves count, so there is at most
+  one row per post, user and workflow status every five minutes. Free refuses
+  nothing because of an edit.
+
+**Dashboard**
+
+- Summary tiles above the table: *In review* (with how many are yours),
+  *Needs changes*, *Overdue* and *Approved*. Each one filters the table.
+  Backed by `GET /sit-cwm/v1/posts/summary`.
+- The dashboard's filters, sort, search and page are kept in the URL, so a
+  filtered view can be bookmarked or shared and survives a refresh.
+- An empty state for sites with nothing in the workflow yet, linking to
+  Getting Started.
+
 **Admin**
 
 - A shared header and tabs across every plugin screen, with a refreshed
@@ -77,8 +103,26 @@ read *Not declared* for AI use.
   steps worked out from your real settings, plus links to tutorials and docs.
 - The Freemius SDK, in WordPress.org-compliant mode. New installs are asked
   once, by administrators only, whether to share usage data; *Skip* is always
-  available, and sites upgrading from 1.1 are not asked. Nothing is sold or
-  promoted. See the readme FAQ for what opting in shares.
+  available, and sites that update from an earlier version are not asked. See
+  the readme FAQ for what opting in shares.
+
+**Pro add-on**
+
+- SapphireIT Editorial Workflow Pro is now on sale as a separate, paid
+  add-on. It is bought on the author's site,
+  <https://sapphireitlabs.com/editorial-workflow/>, never inside WordPress:
+  the SDK's Add-Ons page, checkout and "install the add-on" option are closed,
+  and Free never downloads or installs Pro. After buying, upload the Pro zip
+  from the purchase email or your Freemius account under *Plugins → Add New →
+  Upload Plugin*.
+- Users who can manage workflows see a plain *Pro* link in the plugin's
+  header, a *Go Pro* link in the plugin's row on the Plugins screen, and four
+  one-line hints (on the dashboard, the report and in Settings). Each hint can
+  be dismissed for good, per user. Every link opens the author's site in a new
+  tab and sends nothing from yours.
+- Nothing about Pro appears in the block editor, the classic meta box,
+  site-wide notices or the front end, and none of it shows once Pro is
+  active. Free stays complete without Pro.
 
 **Extensibility (frozen add-on API)**
 
@@ -89,9 +133,21 @@ read *Not declared* for AI use.
   sidebar verbatim, and the workflow response gains `blocked_transitions`.
 - New action `sit_cwm_loaded` and function `sit_cwm_container()` give add-ons
   a safe bootstrap point and the service container.
-- New filters: `sit_cwm_posts_query_args`, `sit_cwm_require_attestation` and
-  `sit_cwm_admin_menu_position`. New actions: `sit_cwm_ai_origin_changed` and
-  `sit_cwm_fs_loaded`.
+- New filters: `sit_cwm_posts_query_args`, `sit_cwm_posts_item`,
+  `sit_cwm_posts_item_schema`, `sit_cwm_review_statuses`,
+  `sit_cwm_require_attestation`, `sit_cwm_disclosure_enabled`,
+  `sit_cwm_script_dependencies`, `sit_cwm_admin_tabs`,
+  `sit_cwm_admin_menu_position` and `sit_cwm_show_promotions`.
+- New actions: `sit_cwm_ai_origin_changed`, `sit_cwm_content_changed`,
+  `sit_cwm_activity_pruned` and `sit_cwm_fs_loaded`.
+- In the editors, an add-on can add a section to the workflow panel with the
+  `sitCwm.workflowPanel.sections` JavaScript filter, hear about changes from
+  `sitCwm.workflow.changed`, and ask the panel to refetch with
+  `sitCwm.workflow.refresh`.
+- `ActivityLogger::purge_before()` lets an add-on prune old activity, leaving
+  an `activity_pruned` row. Free never calls it, so the log is still never
+  pruned without an add-on.
+- `SIT_CWM_API_REVISION` (`2`) states the revision of the add-on API.
 - Every class is tagged `@api` or `@internal`, and the public surface is
   listed in [ARCHITECTURE.md](ARCHITECTURE.md). Breaking an `@api` signature
   now needs a major version. All changes are additive, so 1.0 and 1.1

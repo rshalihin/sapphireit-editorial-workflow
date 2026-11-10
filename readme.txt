@@ -413,9 +413,17 @@ Freemius's privacy policy: https://freemius.com/privacy/
   publishing the publish gate blocked or let through, declared AI use and
   overdue content.
 * New: export the full activity history as CSV.
+* New: approvals record a fingerprint of the approved content, and edits made
+  after review started are written to the activity history.
+* New: summary tiles on the dashboard (in review, needs changes, overdue,
+  approved), and dashboard filters kept in the URL so a view can be shared.
 * New: Getting Started page and a refreshed look on every plugin screen.
 * New: optional, admin-only usage-data opt-in (Freemius) on new installs.
-  Sites upgrading from 1.1 are not asked.
+  Sites that update are not asked.
+* New: the paid Pro add-on is available. It is bought on
+  sapphireitlabs.com, never inside WordPress, and this plugin never installs
+  it. Managers see a Pro link and a few dismissible hints on the plugin's own
+  screens only, never in the editor or on your site.
 * Change: the Editorial Workflow menu now sits right after Comments.
 * Developer: per-post workflows, veto reasons that reach the editor, a
   dashboard query filter, an add-on bootstrap hook, and a frozen public API.
@@ -462,7 +470,7 @@ Freemius's privacy policy: https://freemius.com/privacy/
 == Upgrade Notice ==
 
 = 1.2.0 =
-Adds declared AI use, review confirmation, a front-end review disclosure, a governance report and CSV export. All new options start off, so nothing changes until you turn them on.
+Includes 1.1.0: publish gate, publication log, email notifications, declared AI use, approval confirmation, governance report, CSV export. All start off. Optional Pro add-on is bought on sapphireitlabs.com, not inside WordPress.
 
 = 1.1.0 =
 Adds an optional publish gate, publication logging, email notifications and a self-approval setting. All new options start off, so nothing changes until you turn them on.
