@@ -171,7 +171,17 @@ test.describe( 'Documentation screenshots', () => {
 					path: '/wp/v2/users',
 					params: { search: 'dana', context: 'edit' },
 				} );
-				return existing;
+
+				// Another suite may have made "dana" with its own password, so
+				// set ours, or the editor login in shots 1 and 7 fails.
+				return requestUtils.rest( {
+					method: 'POST',
+					path: `/wp/v2/users/${ existing.id }`,
+					data: {
+						password: REVIEWER.password,
+						roles: [ 'editor' ],
+					},
+				} );
 			} );
 
 		reviewerId = reviewer.id;
