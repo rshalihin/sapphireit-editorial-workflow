@@ -1,22 +1,24 @@
 === SapphireIT Editorial Workflow ===
 Contributors: sapphireit
-Tags: editorial workflow, approval workflow, content review, reviewer, publishing
+Tags: editorial workflow, approval workflow, content approval, content review, audit log
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Editorial approval workflow with an enforceable publish gate and a complete audit trail. AI can draft it. A human approves it.
+Require approval before posts and pages are published. Editorial workflow with reviewers, due dates, email alerts and an audit trail.
 
 == Description ==
 
-AI can draft it. A human approves it. You can prove who approved what, and
-when.
+Stop posts and pages from going live until someone has approved them.
+SapphireIT Editorial Workflow adds a review step to WordPress, with reviewers,
+due dates and a record of who approved what, and when.
 
-SapphireIT Editorial Workflow puts a real review step between writing content
-and publishing it, on the posts, pages and custom post types you already have:
+AI can draft it. A human approves it.
+
+It works on the posts, pages and custom post types you already have:
 
 * **Enforceable review.** A publish gate for each content type, with three
   modes. **Off** changes nothing. **Log only** lets people publish but records
@@ -99,8 +101,8 @@ Being straight about this matters more than a longer feature list:
 * **It does not guard database writes made by other code.** Code that updates
   `post_status` in `wp_posts` directly through `$wpdb`, without WordPress's
   publishing functions, is not seen by the publish gate.
-* No Slack, no editorial calendar, no multiple workflows, no rules engine. Those
-  are on the roadmap, not hidden behind an upsell in this plugin.
+* **No Slack and no multiple workflows in this plugin.** Both are in the
+  separate, paid Pro add-on (see the FAQ). There is no editorial calendar.
 
 = Who can do what =
 
@@ -238,7 +240,7 @@ The setting is off until you turn it on.
 The `sit_cwm_statuses` and `sit_cwm_transition_map` filters replace the status
 registry and the transition graph. Both results are validated, so a mistake in
 your code cannot leave the plugin in a broken state. There is no settings screen
-for editing statuses or building multiple workflows in version 1.0.
+for editing statuses or building multiple workflows in this plugin.
 
 = Does it work with custom post types? =
 
