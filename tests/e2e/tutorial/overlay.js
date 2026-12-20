@@ -12,6 +12,11 @@
  */
 
 /**
+ * Internal dependencies
+ */
+const { speak, startChapter } = require( './voice' );
+
+/**
  * sessionStorage key of the current caption.
  *
  * @type {string}
@@ -227,6 +232,7 @@ function overlayScript( { captionKey, mouseKey } ) {
  * @return {Promise<void>}
  */
 export async function installOverlay( page ) {
+	startChapter();
 	await page.addInitScript( overlayScript, {
 		captionKey: CAPTION_KEY,
 		mouseKey: MOUSE_KEY,
@@ -255,9 +261,12 @@ export function captionHold( text ) {
  * @param {string} text           Caption text.
  * @param {Object} [options]      Options.
  * @param {number} [options.hold] Milliseconds to wait; default by word count.
+ *                                Never shorter than the caption's narration.
  * @return {Promise<void>}
  */
 export async function caption( page, text, { hold } = {} ) {
+	const spoken = speak( text );
+
 	await page.evaluate(
 		( [ key, value ] ) => {
 			try {
@@ -271,7 +280,9 @@ export async function caption( page, text, { hold } = {} ) {
 	);
 
 	// eslint-disable-next-line playwright/no-wait-for-timeout -- The hold is the point: the viewer reads the caption.
-	await page.waitForTimeout( hold ?? captionHold( text ) );
+	await page.waitForTimeout(
+		Math.max( hold ?? captionHold( text ), spoken )
+	);
 }
 
 /**

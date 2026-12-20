@@ -390,24 +390,39 @@ test.describe( 'Tutorial', () => {
 	} );
 
 	test( '01-setup: set up the workflow', async ( { admin, page } ) => {
-		await admin.visitAdminPage(
-			'admin.php',
-			'page=sit-cwm-getting-started'
-		);
-		await expect(
-			page.locator( '.sit-cwm-getting-started' )
-		).toBeVisible();
+		// The plugin opens on its Dashboard; Getting Started is behind the
+		// header's Help link, not a tab.
+		await admin.visitAdminPage( 'admin.php', 'page=sit-cwm-dashboard' );
 		await caption(
 			page,
 			'SapphireIT Editorial Workflow adds an approval step before anything goes live.'
 		);
+		await caption(
+			page,
+			'Help, at the top right, opens Getting Started: the setup steps and where to find help.'
+		);
+		await clickVisibly(
+			page,
+			page.locator( '.sit-cwm-shell__aside a.sit-cwm-shell__help' )
+		);
+		await expect(
+			page.locator( '.sit-cwm-getting-started' )
+		).toBeVisible();
 		await still( page, '01-getting-started' );
 
 		// Each caption goes up before the clicks it describes, so it narrates
 		// them; the still follows once the change is on screen.
 
 		// Workflow: which content types use it, and self-approval.
-		await admin.visitAdminPage( 'admin.php', 'page=sit-cwm-settings' );
+		await clickVisibly(
+			page,
+			page
+				.locator( '.sit-cwm-shell__tabs' )
+				.getByRole( 'link', { name: 'Settings', exact: true } )
+		);
+		await expect(
+			page.getByRole( 'tab', { name: 'Workflow' } )
+		).toBeVisible();
 
 		let tab = await openSettingsTab( page, 'Workflow' );
 		const selfApproval = tab.getByRole( 'checkbox', {
@@ -529,11 +544,24 @@ test.describe( 'Tutorial', () => {
 		const reviewer = panel.getByRole( 'combobox', { name: 'Reviewer' } );
 
 		await clickVisibly( page, reviewer );
-		await reviewer.fill( 'Dana' );
-		await clickVisibly(
-			page,
-			page.getByRole( 'option', { name: PERSONAS.dana.name } )
+		// The options re-render when the debounced search answers; an option
+		// clicked before that is gone by the time the click lands.
+		const searched = page.waitForResponse(
+			( response ) =>
+				response.url().includes( 'search=Dana' ) && response.ok(),
+			{ timeout: 20000 }
 		);
+
+		await reviewer.fill( 'Dana' );
+		await searched;
+
+		const option = page.getByRole( 'option', { name: PERSONAS.dana.name } );
+
+		await expect(
+			panel.locator( '.sit-cwm-reviewer .components-spinner' )
+		).toHaveCount( 0, { timeout: 15000 } );
+		await expect( option ).toBeVisible();
+		await clickVisibly( page, option );
 		await expect( reviewer ).toHaveValue( PERSONAS.dana.name );
 
 		const due = await pickDueDate( page, panel, 7 );

@@ -18,6 +18,7 @@ import { expect } from '@wordpress/e2e-test-utils-playwright';
  */
 import { clickVisibly, glide } from './overlay';
 import { moveTo } from '../utils';
+const { narrate } = require( './voice' );
 
 /**
  * Where the guide's images and the chapter videos are written.
@@ -121,7 +122,8 @@ export async function still( page, name, locator ) {
 }
 
 /**
- * Closes the page and saves its recording as `docs/tutorial/video/<slug>.webm`.
+ * Closes the page and saves its recording as `docs/tutorial/video/<slug>.webm`,
+ * then, with narration on, the narrated `<slug>.mp4` beside it.
  *
  * Playwright only finishes writing a video once its page is closed, so this
  * closes the page first; the test's own fixtures cope with an already-closed
@@ -138,8 +140,14 @@ export async function saveChapterVideo( page, slug ) {
 		return;
 	}
 
+	const file = path.join( OUT.video, `${ slug }.webm` );
+
 	await page.close();
-	await video.saveAs( path.join( OUT.video, `${ slug }.webm` ) );
+
+	const closedAt = Date.now();
+
+	await video.saveAs( file );
+	narrate( file, closedAt );
 }
 
 /**

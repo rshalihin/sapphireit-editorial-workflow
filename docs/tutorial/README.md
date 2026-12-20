@@ -1,12 +1,14 @@
 # Tutorial: videos and written guide
 
 `npm run tutorial` drives a real WordPress through the plugin's main flows and
-writes two things from the same run, so they always match:
+writes these from the same run, so they always match:
 
 - **`video/<chapter>.webm`**: one captioned video per chapter, 1280×720, with
   a drawn cursor, click rings and caption banners. Headless browsers record
   none of these by themselves. These files are not committed (`video/` is
   gitignored).
+- **`video/<chapter>.mp4`**: the same video with a spoken narration of
+  every caption, ready to upload. Also gitignored.
 - **`images/*.png`**: the stills that [GUIDE.md](GUIDE.md) embeds. These are
   committed with the guide.
 
@@ -53,6 +55,8 @@ The spec is `tests/e2e/tutorial.spec.js`, with its helpers in
    npm run tutorial                               # all five chapters
    npm run tutorial -- --grep 04-dashboard        # one chapter
    npm run tutorial -- --headed                   # watch it live
+   npm run tutorial -- --voice=en-US-AvaNeural     # a female voice
+   npm run tutorial -- --voice=off            # silent webm only
    npm run tutorial -- --user=admin --pass=password
    ```
 
@@ -70,6 +74,26 @@ Review with Dana as reviewer. Its timeline then shows "admin" for those steps
 instead of chapter 2's on-camera history, and chapter 4's dashboard shows four
 posts instead of five. **Do one full run for the final cut.**
 
+## Narration
+
+Each caption is read aloud by a neural text-to-speech voice, by default the
+male voice `en-US-AndrewNeural` (`python -m edge_tts --list-voices` lists the
+others), and mixed under the video at the moment the caption appears. A caption
+stays on screen until its narration has finished, so narrated chapters run a
+little longer than the reading pace alone. The code is
+`tests/e2e/tutorial/voice.js`.
+
+- **Needs, once:** Python, and
+  `python -m pip install --user edge-tts imageio-ffmpeg`. ffmpeg on `PATH`
+  or in `FFMPEG_PATH` is used instead of the `imageio-ffmpeg` copy if present.
+- **Online:** edge-tts sends the caption text to Microsoft's speech service.
+  Nothing else is sent.
+- **Cache:** clips are kept in `video/voice/`, keyed by voice and text, so a
+  re-run only voices captions that changed. The runner voices every caption
+  before the browser starts, so the recording never waits on the service.
+- To change what is said, change the caption in the spec: the narration is
+  always the caption text.
+
 ## Reviewing a recording
 
 Watch each `video/*.webm` in Chrome. If a caption goes by too fast, pass a
@@ -79,11 +103,12 @@ seconds.
 
 ## Post-production (optional, Clipchamp)
 
-1. Import the five webm files into Clipchamp, which comes with Windows 11.
+The mp4 files can be uploaded as they are. To add a title card:
+
+1. Import the five mp4 files into Clipchamp, which comes with Windows 11.
 2. Add a title card.
-3. Record a voiceover per chapter (**Record & create → Audio**).
-4. Export as **1080p MP4**. The 720p source scales up cleanly because the
+3. Export as **1080p MP4**. The 720p source scales up cleanly because the
    captions are already burned in.
-5. Upload to YouTube or the product site
+4. Upload to YouTube or the product site
    (sapphireitlabs.com/editorial-workflow), and publish `GUIDE.md` with its
    images on the docs page.

@@ -37,12 +37,13 @@ has the full rules.
 
 *Done by an administrator.*
 
-1. Go to **Editorial Workflow → Getting Started**. This page lists the setup
-   steps and links to help.
+1. Go to **Editorial Workflow**. It opens on the Dashboard. Click **Help** at
+   the right of the plugin's header to open **Getting Started**, which lists
+   the setup steps, short tutorials and where to get help.
 
-   ![The Getting Started page with its setup checklist](images/01-getting-started.png)
+   ![The Getting Started page, opened from the header's Help link, with its setup checklist](images/01-getting-started.png)
 
-2. Go to **Editorial Workflow → Settings** and open the **Workflow** tab.
+2. Click the **Settings** tab in the header and open the **Workflow** tab.
    Under **Enabled content types**, tick each type that should go through the
    workflow. Posts and Pages are ticked by default.
 3. Tick **Prevent people from approving their own content**. With this on,
