@@ -536,6 +536,10 @@ final class WorkflowManagerTest extends WP_UnitTestCase {
 		$this->workflow->set_due_date( $post, '2026-09-20', $editor );
 		$comment = $this->workflow->add_comment( $post, 'Ship it<script>x</script>', $editor );
 
+		// WordPress 7.2's kses drops the script's text too; older versions keep it.
+		$message = wp_kses_post( 'Ship it<script>x</script>' );
+		$this->assertStringNotContainsString( '<script', $message );
+
 		$plugin_actions = array_values(
 			array_filter(
 				$this->fired,
@@ -549,7 +553,7 @@ final class WorkflowManagerTest extends WP_UnitTestCase {
 			array(
 				array( 'sit_cwm_reviewer_assigned', array( $post, $reviewer, 0, $editor ) ),
 				array( 'sit_cwm_due_date_changed', array( $post, '2026-09-20', '', $editor ) ),
-				array( 'sit_cwm_comment_added', array( $post, $comment, 'Ship itx', $editor ) ),
+				array( 'sit_cwm_comment_added', array( $post, $comment, $message, $editor ) ),
 			),
 			$plugin_actions
 		);

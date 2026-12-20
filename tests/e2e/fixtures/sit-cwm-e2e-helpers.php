@@ -339,6 +339,17 @@ const SIT_CWM_E2E_KEEP_OPTIN_OPTION = 'sit_cwm_e2e_keep_optin';
  */
 const SIT_CWM_E2E_PROBE_CHECKLIST_META = '_sit_cwm_probe_checklist';
 
+/*
+ * Tells the Freemius SDK this is a local site. It decides that from the server's
+ * address, which in wp-env is a Docker one, not 127.x. The skip below runs before
+ * the SDK first checks whether to switch itself on, so the later check takes the
+ * site for a plugin update, and `opt_in_moderation` turns the SDK off for updates
+ * on non-local sites: the opt-in specs then find no opt-in.
+ */
+if ( ! defined( 'WP_FS__IS_LOCALHOST' ) ) {
+	define( 'WP_FS__IS_LOCALHOST', true ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Freemius SDK constant.
+}
+
 /**
  * Skips the Freemius opt-in, as its Skip button does, so the opt-in screen
  * never sits in front of the dashboard in the specs. wp-env never runs
