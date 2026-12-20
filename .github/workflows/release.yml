@@ -77,7 +77,6 @@ jobs:
             "${SLUG}/${SLUG}.php"
             "${SLUG}/readme.txt"
             "${SLUG}/LICENSE"
-            "${SLUG}/uninstall.php"
             "${SLUG}/assets/build/sidebar.js"
             "${SLUG}/assets/build/sidebar.asset.php"
             "${SLUG}/assets/build/sidebar.css"
