@@ -109,10 +109,11 @@ final class MessageBuilder {
 	 * @return array{subject: string, body: string}
 	 */
 	private function compose( string $event, int $post_id, int $recipient_id, int $actor_id, array $args ): array {
-		$site  = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
-		$title = wp_specialchars_decode( wp_strip_all_tags( get_the_title( $post_id ) ), ENT_QUOTES );
+		$site = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+		// One line: the title also goes into the subject.
+		$title = trim( (string) preg_replace( '/\s+/', ' ', $this->plain_text( get_the_title( $post_id ) ) ) );
 
-		if ( '' === trim( $title ) ) {
+		if ( '' === $title ) {
 			$title = __( '(no title)', 'sapphireit-editorial-workflow' );
 		}
 
@@ -148,7 +149,7 @@ final class MessageBuilder {
 				$subject = sprintf( __( '[%1$s] New comment: %2$s', 'sapphireit-editorial-workflow' ), $site, $title );
 
 				if ( $this->permissions->can_view_activity( $post_id, $recipient_id ) ) {
-					$comment = wp_strip_all_tags( wp_specialchars_decode( (string) ( $args['message'] ?? '' ), ENT_QUOTES ) );
+					$comment = $this->plain_text( (string) ( $args['message'] ?? '' ) );
 					/* translators: 1: name of the commenter, 2: post title. The comment text follows on the next lines. */
 					$lead = sprintf( __( '%1$s commented on “%2$s”:', 'sapphireit-editorial-workflow' ), $actor, $title ) . "\n\n" . $comment;
 				} else {
@@ -199,6 +200,21 @@ final class MessageBuilder {
 		}
 
 		return admin_url( sprintf( $type->_edit_link . '&action=edit', $post_id ) );
+	}
+
+	/**
+	 * HTML as plain text: tags removed, then entities decoded.
+	 *
+	 * In that order, because a decoded `<` would be taken for the start of a
+	 * tag and cost the rest of the text.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @param string $html HTML.
+	 * @return string
+	 */
+	private function plain_text( string $html ): string {
+		return html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
 	}
 
 	/**

@@ -168,7 +168,9 @@ test.describe( 'Governance report', () => {
 
 		const response = await page.goto( `/wp-admin/admin.php?${ REPORT }` );
 
-		expect( response.status() ).toBe( 403 );
+		// WordPress 7.2 answers 404 for a page the user has no menu item for;
+		// older versions answer 403.
+		expect( [ 403, 404 ] ).toContain( response.status() );
 		await expect( page.locator( '#sit-cwm-report' ) ).toHaveCount( 0 );
 	} );
 

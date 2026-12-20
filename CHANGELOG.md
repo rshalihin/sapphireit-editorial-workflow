@@ -1,9 +1,61 @@
 # Changelog
 
-All notable changes to SapphireIT Editorial Workflow are documented here.
+All notable changes to Editorial Workflow & Content Approval by SapphireIT are documented here.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 1.3.0 - 2026-12-20
+
+A small release: a clearer name, a review request that waits until the plugin
+has been useful, better links to Pro and the docs, and bug fixes, including one
+security and one privacy fix. Upgrading changes no workflow behaviour and needs
+no database migration: the schema is unchanged and no capability is added.
+
+### Added
+
+- A request for a WordPress.org review, for users who can manage workflows, on
+  the plugin's own screens only. It appears once the site has used the plugin
+  for 14 days and approved three different posts. *Maybe later* hides it for 14
+  days; *Leave a review* and *Never ask again* hide it for good. The answer
+  counts for the whole site and is kept in the `sit_cwm_review_notice` option.
+- A dated, dismissible notice while Pro has a time-limited discount, for the
+  same users and screens. The dates ship with the plugin and nothing is fetched.
+  It is dismissed per user and per offer (user meta `sit_cwm_dismissed_offers`),
+  never shows next to the review request, and never shows once Pro is active.
+
+### Changed
+
+- The plugin's display name is now *Editorial Workflow & Content Approval by
+  SapphireIT*. The slug, text domain, menu label and stored data stay the same.
+- The *Pro*, *Go Pro* and offer links open the pricing section. Links to the
+  author's site carry fixed UTM tags that name only the link's place in the
+  plugin.
+- Documentation links go to <https://sapphireitlabs.com/docs/editorial-workflow/>.
+- Deleting the plugin with *Delete all workflow data* on also removes the new
+  option and user meta.
+
+### Fixed
+
+- On WordPress 7.2 the dashboard no longer disappears when a row or bulk action
+  opens its dialog. The bundled DataViews relied on private components that 7.2
+  removed from core; it now brings its own.
+- **Security:** in the activity CSV export, a cell containing a backslash
+  followed by a quote could break out of its cell and start a new one that was
+  not protected against spreadsheet formulas. Quotes are now always doubled.
+- **Privacy:** the dashboard's `GET /posts` rows no longer include
+  `last_activity`, which can hold comment text, for users who may not view that
+  post's activity. They get `null`.
+- Comment emails no longer lose the text after a `<` sign.
+- Post titles in notification emails no longer show HTML entities such as
+  `&#8217;`.
+- The publish gate judges the right post when other code checks `publish_post`
+  with a post object instead of an id.
+- The "was not published" notice is no longer used up on block editor screens,
+  where WordPress hides it. It waits for a screen that shows it.
+- The Settings section menu no longer overlaps the settings on narrower screens.
+- The Getting Started page no longer points to a file that is not in the
+  download.
 
 ## 1.2.0 - 2026-11-10
 

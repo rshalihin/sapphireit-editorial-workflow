@@ -103,7 +103,7 @@ final class AdminFooter implements Bootable {
 		return sprintf(
 			/* translators: 1: plugin name, 2: link to the WordPress.org review form, reading "review". */
 			esc_html__( 'If %1$s helps your editorial team, please consider leaving a %2$s on WordPress.org. Thank you!', 'sapphireit-editorial-workflow' ),
-			'<strong>' . esc_html__( 'SapphireIT Editorial Workflow', 'sapphireit-editorial-workflow' ) . '</strong>',
+			'<strong>' . esc_html__( 'Editorial Workflow', 'sapphireit-editorial-workflow' ) . '</strong>',
 			$link
 		);
 	}

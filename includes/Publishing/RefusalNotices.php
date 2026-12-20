@@ -120,12 +120,21 @@ final class RefusalNotices implements Bootable {
 	 * `admin_notices`.
 	 *
 	 * Posts that are gone, or that the user may no longer edit, are skipped.
+	 * On a block editor screen core hides classic notices, so the queue is
+	 * kept for the next screen that shows them.
 	 *
 	 * @since 1.1.0
+	 * @since 1.3.0 Keeps the queue on block editor screens.
 	 *
 	 * @return void
 	 */
 	public function render(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+
+		if ( null !== $screen && $screen->is_block_editor() ) {
+			return;
+		}
+
 		$user_id = get_current_user_id();
 		$pending = $this->pending( $user_id );
 

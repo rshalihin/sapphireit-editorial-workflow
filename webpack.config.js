@@ -24,4 +24,28 @@ module.exports = {
 		...defaultConfig.output,
 		path: path.resolve( __dirname, 'assets/build' ),
 	},
+	module: {
+		...defaultConfig.module,
+		rules: [
+			...defaultConfig.module.rules,
+			{
+				test: /dataviews[\\/]build-wp[\\/]index\.js$/,
+				loader: path.resolve(
+					__dirname,
+					'bin/lib/prepare-dataviews.js'
+				),
+			},
+		],
+	},
+	resolve: {
+		...defaultConfig.resolve,
+		alias: {
+			...defaultConfig.resolve?.alias,
+			// The default build takes private components from the site's own
+			// `wp-components`, and WordPress 7.2 removed several of them, which
+			// crashed the dashboard. The `/wp` build, made for plugins, brings
+			// its own copies.
+			'@wordpress/dataviews$': '@wordpress/dataviews/wp',
+		},
+	},
 };

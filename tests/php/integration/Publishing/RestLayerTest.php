@@ -513,6 +513,24 @@ final class RestLayerTest extends TestCase {
 	}
 
 	/**
+	 * Core lets the post be passed as an object; the gate judges that post.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_publish_post_meta_cap_accepts_a_post_object() {
+		$this->mode( 'enforce' );
+		$post_id = $this->draft_at( 'draft', self::fixture_user( 'author' ) );
+
+		$this->assertFalse( user_can( self::fixture_user( 'author' ), 'publish_post', get_post( $post_id ) ) );
+
+		$this->posts->set_status( $post_id, 'approved' );
+
+		$this->assertTrue( user_can( self::fixture_user( 'author' ), 'publish_post', get_post( $post_id ) ) );
+	}
+
+	/**
 	 * Every other capability, and `publish_post` on live posts, is untouched.
 	 *
 	 * @return void

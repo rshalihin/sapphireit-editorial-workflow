@@ -141,6 +141,37 @@ final class MessageBuilderTest extends TestCase {
 	}
 
 	/**
+	 * An escaped `<` in a comment is text, not the start of a tag.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_comment_text_after_a_less_than_sign_is_kept() {
+		$message = wp_kses_post( 'Keep it <500 words, and use <em>one</em> image.' );
+		$m       = $this->builder->build( 'comment_added', $this->fixture_post(), self::fixture_user( 'reviewer' ), self::fixture_user( 'editor' ), array( 'message' => $message ) );
+
+		$this->assertStringContainsString( 'Keep it <500 words, and use one image.', $m['body'] );
+	}
+
+	/**
+	 * Typographic characters core adds to titles reach the plain-text mail as
+	 * characters, not as HTML entities, and the subject stays on one line.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_title_entities_are_decoded() {
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Don\'t panic -- really&#10;now' ) );
+
+		$m = $this->builder->build( 'approved', $post_id, self::fixture_user( 'author' ), self::fixture_user( 'editor' ) );
+
+		$this->assertStringEndsWith( 'Approved: Don’t panic — really now', $m['subject'] );
+		$this->assertStringContainsString( '“Don’t panic — really now”', $m['body'] );
+	}
+
+	/**
 	 * Subject and body are translated into the recipient's locale, and the
 	 * previous locale is restored afterwards.
 	 *

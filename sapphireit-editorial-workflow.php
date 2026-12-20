@@ -1,8 +1,8 @@
 <?php
 /**
- * Plugin Name:       SapphireIT Editorial Workflow
+ * Plugin Name:       Editorial Workflow & Content Approval by SapphireIT
  * Description:       Adds an editorial approval workflow (Draft, Writing, Review, Needs Changes, Approved, Published) with reviewers, due dates, comments and activity history to posts, pages and custom post types.
- * Version:           1.2.0
+ * Version:           1.3.0
  * Requires at least: 6.8
  * Requires PHP:      7.4
  * Author:            SapphireIT
@@ -25,7 +25,7 @@ if ( ! defined( 'SIT_CWM_VERSION' ) ) {
 	 *
 	 * @since 1.0.0
 	 */
-	define( 'SIT_CWM_VERSION', '1.2.0' );
+	define( 'SIT_CWM_VERSION', '1.3.0' );
 }
 
 if ( ! defined( 'SIT_CWM_PLUGIN_FILE' ) ) {
@@ -431,7 +431,7 @@ function sit_cwm_php_version_notice() {
 		esc_html(
 			sprintf(
 				/* translators: 1: Required PHP version, 2: Current PHP version. */
-				__( 'SapphireIT Editorial Workflow requires PHP %1$s or higher. This site runs PHP %2$s, so the plugin is not loaded.', 'sapphireit-editorial-workflow' ),
+				__( 'Editorial Workflow requires PHP %1$s or higher. This site runs PHP %2$s, so the plugin is not loaded.', 'sapphireit-editorial-workflow' ),
 				'7.4',
 				PHP_VERSION
 			)

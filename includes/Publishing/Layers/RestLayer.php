@@ -253,7 +253,7 @@ final class RestLayer implements Bootable {
 	 * @param mixed $caps    Primitive capabilities required.
 	 * @param mixed $cap     Capability being checked.
 	 * @param mixed $user_id User id.
-	 * @param mixed $args    Extra arguments; `$args[0]` is the post id.
+	 * @param mixed $args    Extra arguments; `$args[0]` is the post id or object.
 	 * @return array
 	 */
 	public function filter_meta_cap( $caps, $cap, $user_id, $args ): array {
@@ -264,7 +264,8 @@ final class RestLayer implements Bootable {
 		}
 
 		try {
-			$post = get_post( (int) $args[0] );
+			// An id or a post object, as core's map_meta_cap() accepts.
+			$post = get_post( $args[0] );
 
 			if ( ! $post instanceof WP_Post || ! $this->settings->is_post_type_enabled( $post->post_type ) ) {
 				return $caps;

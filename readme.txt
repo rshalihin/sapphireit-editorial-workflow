@@ -1,10 +1,10 @@
-=== SapphireIT Editorial Workflow ===
+=== Editorial Workflow & Content Approval by SapphireIT ===
 Contributors: sapphireit
 Tags: editorial workflow, approval workflow, content approval, content review, audit log
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,8 +13,8 @@ Require approval before posts and pages are published. Editorial workflow with r
 == Description ==
 
 Stop posts and pages from going live until someone has approved them.
-SapphireIT Editorial Workflow adds a review step to WordPress, with reviewers,
-due dates and a record of who approved what, and when.
+Editorial Workflow adds a review step to WordPress, with reviewers, due
+dates and a record of who approved what, and when.
 
 AI can draft it. A human approves it.
 
@@ -329,7 +329,9 @@ This plugin is complete without it.
 
 Managers see a plain **Pro** link in the plugin's header and a few one-line
 hints on the plugin's own screens, each of which can be dismissed for good.
-They open https://sapphireitlabs.com/editorial-workflow/ in a new tab, where
+While Pro has a time-limited discount, those screens also show one notice with
+the discount and its last day, which each manager can dismiss. All of them
+open https://sapphireitlabs.com/editorial-workflow/ in a new tab, where
 Pro is sold; nothing is bought inside WordPress. Nothing about Pro appears in
 the editor, in site-wide notices or on your site's front end, and none of it
 shows once Pro is active. This plugin never downloads or installs Pro: after
@@ -380,10 +382,17 @@ If you buy the Pro add-on and activate its licence, that connects the site to
 Freemius and also registers this plugin there, even if you clicked **Skip**.
 The usage data listed above is then shared, as if you had opted in.
 
-**Hints about Pro.** The plugin's links about Pro go to the author's site and
-send nothing from yours. When a manager dismisses one of the plugin's hints
-about Pro, the choice is stored in that user's profile (user meta
-`sit_cwm_dismissed_hints`) on your site and is never sent anywhere.
+**Hints and offers about Pro.** The plugin's links to the author's site carry a
+fixed tag that names the link's place in the plugin, such as "header". It says
+nothing about your site or its users, and the plugin itself sends nothing.
+When a manager dismisses a hint or an offer, the choice is stored in that
+user's profile (user meta `sit_cwm_dismissed_hints` and
+`sit_cwm_dismissed_offers`) on your site and is never sent anywhere.
+
+**Review request.** To decide when to ask for a WordPress.org review, the plugin
+keeps one option on your site (`sit_cwm_review_notice`): when its screens were
+first opened, the IDs of up to three approved posts, and your answer. It is
+never sent anywhere.
 
 Freemius's privacy policy: https://freemius.com/privacy/
 
@@ -402,6 +411,32 @@ Freemius's privacy policy: https://freemius.com/privacy/
    approver ticks before approving.
 
 == Changelog ==
+
+= 1.3.0 =
+* New: a request for a WordPress.org review, shown to managers on the plugin's
+  own screens after 14 days of use and three approved posts. Choose "Maybe
+  later" or "Never ask again".
+* New: a dismissible notice, for managers on the plugin's own screens, while
+  Pro has a time-limited discount. It never shows once Pro is active.
+* Change: the plugin's display name is now Editorial Workflow & Content
+  Approval by SapphireIT. Menus, settings and data stay the same.
+* Change: the Pro and Go Pro links open the pricing section, and documentation
+  links go to the new docs address.
+* Fix: on WordPress 7.2, changing the status, reviewer or due date from the
+  dashboard no longer makes the dashboard disappear.
+* Security fix: in the activity CSV export, certain comment text could break
+  out of its cell and be read as a spreadsheet formula.
+* Privacy fix: the dashboard's REST data no longer includes a post's latest
+  activity for users who may not view that activity.
+* Fix: comment emails no longer lose the text after a "<" sign, and titles in
+  emails no longer show HTML codes.
+* Fix: the publish gate checks the right post when other code passes it a post
+  object.
+* Fix: the "was not published" notice is no longer lost on block editor
+  screens.
+* Fix: the Settings section menu no longer overlaps the settings on narrower
+  screens.
+* Fix: Getting Started no longer points to a file that is not in the download.
 
 = 1.2.0 =
 * New: declare how AI was used on each post (human-written, AI-assisted or
@@ -470,6 +505,9 @@ Freemius's privacy policy: https://freemius.com/privacy/
   plugin.
 
 == Upgrade Notice ==
+
+= 1.3.0 =
+Fixes dashboard actions on WordPress 7.2, the activity CSV export (security), dashboard data (privacy) and emails. New display name, and clearer Pro and docs links. Your workflow and settings do not change.
 
 = 1.2.0 =
 Includes 1.1.0: publish gate, publication log, email notifications, declared AI use, approval confirmation, governance report, CSV export. All start off. Optional Pro add-on is bought on sapphireitlabs.com, not inside WordPress.

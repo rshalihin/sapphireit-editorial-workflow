@@ -16,6 +16,7 @@ use Sit_Cwm\Admin\GettingStartedPage;
 use Sit_Cwm\Admin\GovernanceReportPage;
 use Sit_Cwm\Admin\PluginActionLinks;
 use Sit_Cwm\Admin\Promotions;
+use Sit_Cwm\Admin\ReviewNotice;
 use Sit_Cwm\Admin\Settings as SettingsPage;
 use Sit_Cwm\Audit\ActivityExporter;
 use Sit_Cwm\Core\Assets;
@@ -40,6 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * dismissible and absent from the editor, site-wide notices and the front end.
  *
  * @since 1.2.0
+ * @since 1.3.0 Covers the offer notice.
  *
  * @covers \Sit_Cwm\Admin\Promotions
  */
@@ -125,7 +127,23 @@ final class PromotionsTest extends TestCase {
 		$assets            = new Assets( $statuses, $this->permissions, dirname( __DIR__, 2 ) . '/fixtures/build', 'http://example.org/build/', '/languages' );
 		$export            = new ActivityExport( $this->permissions, new ActivityExporter( $this->activity, new ActivityFormatter( $statuses ), new UserSummaries() ) );
 
-		$this->promotions = new class( $this->permissions ) extends Promotions {
+		$this->promotions = new class( $this->permissions, new ReviewNotice( $this->permissions ) ) extends Promotions {
+
+			/**
+			 * Offers used instead of the shipped table.
+			 *
+			 * @var array
+			 */
+			public $test_offers = array();
+
+			/**
+			 * Returns the test's offers.
+			 *
+			 * @return array
+			 */
+			protected function offers(): array {
+				return $this->test_offers;
+			}
 
 			/**
 			 * Where `handle_dismiss()` sent the user.
@@ -162,7 +180,7 @@ final class PromotionsTest extends TestCase {
 	public function tear_down() {
 		$this->set_sdk_addons( $this->had_addons );
 		$this->reset_admin_state();
-		unset( $_GET['hint'], $_GET['_wpnonce'], $_REQUEST['_wpnonce'] );
+		unset( $_GET['hint'], $_GET['offer'], $_GET['_wpnonce'], $_REQUEST['_wpnonce'] );
 		$this->restore_plugin_instance();
 
 		parent::tear_down();
@@ -231,7 +249,7 @@ final class PromotionsTest extends TestCase {
 			$html = $this->promotions->hint( $key );
 
 			$this->assertStringContainsString( 'class="sit-cwm-hint" data-sit-cwm-hint="' . $key . '"', $html );
-			$this->assertStringContainsString( esc_url( Promotions::PRO_URL ), $html );
+			$this->assertStringContainsString( 'href="' . $this->tagged( 'hint-' . $key ) . '" target="_blank" rel="noopener noreferrer"', $html );
 			$this->assertStringContainsString( 'admin-post.php?action=' . Promotions::DISMISS_ACTION . '&#038;hint=' . $key, $html );
 			$this->assertStringContainsString( '_wpnonce=' . wp_create_nonce( Promotions::DISMISS_ACTION ), $html );
 			$this->assertStringNotContainsString( '<script', $html );
@@ -345,6 +363,8 @@ final class PromotionsTest extends TestCase {
 
 		$this->assertSame( 10, has_action( 'admin_post_' . Promotions::DISMISS_ACTION, array( $this->promotions, 'handle_dismiss' ) ) );
 		$this->assertFalse( has_action( 'admin_post_nopriv_' . Promotions::DISMISS_ACTION ) );
+		$this->assertSame( 10, has_action( 'admin_post_' . Promotions::DISMISS_OFFER_ACTION, array( $this->promotions, 'handle_dismiss_offer' ) ) );
+		$this->assertFalse( has_action( 'admin_post_nopriv_' . Promotions::DISMISS_OFFER_ACTION ) );
 	}
 
 	/**
@@ -441,7 +461,7 @@ final class PromotionsTest extends TestCase {
 
 		$this->assertSame( 1, substr_count( $html, 'class="sit-cwm-shell__pro"' ) );
 		$this->assertMatchesRegularExpression( '#<div class="sit-cwm-shell__aside"><a class="sit-cwm-shell__help"[^>]*>Help</a><a class="sit-cwm-shell__pro" href="[^"]+"[^>]*>Pro<#', $html );
-		$this->assertStringContainsString( 'href="' . esc_url( Promotions::PRO_URL ) . '" target="_blank"', $html );
+		$this->assertStringContainsString( 'href="' . $this->tagged( 'header' ) . '#pricing" target="_blank" rel="noopener noreferrer"', $html );
 		$this->assertStringNotContainsString( 'button', $html );
 
 		$this->assertArrayNotHasKey( $addons, $this->shell->tabs() );
@@ -475,7 +495,7 @@ final class PromotionsTest extends TestCase {
 
 		$this->assertSame( array( 'settings', 'deactivate', 'sit_cwm_go_pro' ), array_keys( $row ) );
 		$this->assertStringContainsString( '>Go Pro<', $row['sit_cwm_go_pro'] );
-		$this->assertStringContainsString( esc_url( Promotions::PRO_URL ), $row['sit_cwm_go_pro'] );
+		$this->assertStringContainsString( 'href="' . $this->tagged( 'plugins-row' ) . '#pricing" target="_blank" rel="noopener noreferrer"', $row['sit_cwm_go_pro'] );
 
 		add_filter( 'sit_cwm_show_promotions', '__return_false' );
 		$this->assertArrayNotHasKey( 'sit_cwm_go_pro', $links->filter_action_links( array() ) );
@@ -483,6 +503,287 @@ final class PromotionsTest extends TestCase {
 
 		wp_set_current_user( self::fixture_user( 'editor' ) );
 		$this->assertSame( array(), $links->filter_action_links( array() ) );
+	}
+
+	/**
+	 * The query comes before the fragment; after it, the browser would treat
+	 * the tags as part of the fragment and never send them.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_pro_url_puts_query_before_fragment() {
+		wp_set_current_user( self::fixture_user( 'admin' ) );
+		$this->on_screen( Dashboard::MENU_SLUG );
+
+		$this->assertSame( 1, preg_match( '/href="([^"]+)"/', $this->promotions->header_link(), $match ) );
+		$url = wp_parse_url( html_entity_decode( $match[1] ) );
+
+		$this->assertSame( 'pricing', $url['fragment'] );
+		$this->assertSame( 'utm_source=plugin&utm_medium=header&utm_campaign=editorial-workflow', $url['query'] );
+		$this->assertSame( Promotions::PRO_URL, $url['scheme'] . '://' . $url['host'] . $url['path'] );
+	}
+
+	/**
+	 * The first second counts, `ends` no longer does.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_no_offer_before_start_and_from_end() {
+		$this->promotions->test_offers = array( $this->offer() );
+
+		$starts = strtotime( '2030-01-01T00:00:00Z' );
+		$ends   = strtotime( '2030-01-16T00:00:00Z' );
+
+		$this->assertNull( $this->promotions->current_offer( $starts - 1 ) );
+		$this->assertSame( 'test80', $this->promotions->current_offer( $starts )['id'] );
+		$this->assertSame( 'test80', $this->promotions->current_offer( $ends - 1 )['id'] );
+		$this->assertNull( $this->promotions->current_offer( $ends ) );
+	}
+
+	/**
+	 * A manager sees the running offer on every plugin screen, and nobody sees
+	 * it anywhere else.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_offer_shows_in_window_for_manager_on_plugin_screen() {
+		$this->run_offer();
+		wp_set_current_user( self::fixture_user( 'admin' ) );
+
+		foreach ( AdminShell::SCREEN_SLUGS as $slug ) {
+			$this->on_screen( $slug );
+			$html = $this->render( array( $this->promotions, 'render_offer_notice' ) );
+
+			$this->assertStringContainsString( '<div class="notice notice-info sit-cwm-offer-notice">', $html );
+			$this->assertStringContainsString( 'Editorial Workflow Pro is 80% off your first payment until ', $html );
+			$this->assertStringContainsString( 'href="' . $this->tagged( 'offer-notice' ) . '#pricing" target="_blank" rel="noopener noreferrer"', $html );
+			$this->assertStringContainsString( 'admin-post.php?action=' . Promotions::DISMISS_OFFER_ACTION . '&#038;offer=test80', $html );
+			$this->assertStringContainsString( '_wpnonce=' . wp_create_nonce( Promotions::DISMISS_OFFER_ACTION ), $html );
+		}
+
+		foreach ( array( null, 'some-other-page', 'sit-cwm-settings-account', 'sit-cwm-pro-workflows' ) as $page ) {
+			$GLOBALS['plugin_page'] = $page; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates the requested page.
+			$this->assertSame( '', $this->render( array( $this->promotions, 'render_offer_notice' ) ) );
+		}
+
+		$this->on_screen( Dashboard::MENU_SLUG );
+		wp_set_current_user( self::fixture_user( 'editor' ) );
+		$this->assertSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * A site with Pro sees no offer.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_offer_hidden_when_pro_active() {
+		$this->show_offer_to_admin();
+		add_filter( 'sit_cwm_show_promotions', '__return_false' );
+
+		$this->assertSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * No offer while the SDK sells nothing.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_offer_hidden_when_stage_none() {
+		$this->show_offer_to_admin();
+		$this->set_sdk_addons( false );
+
+		$this->assertSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * One notice per page: the review request wins, and the offer returns once
+	 * it is answered.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_offer_hidden_while_review_notice_shows() {
+		$this->show_offer_to_admin();
+		update_option(
+			ReviewNotice::OPTION,
+			array(
+				'first_seen'     => time() - ReviewNotice::FIRST_DELAY - DAY_IN_SECONDS,
+				'approved_posts' => array( 1, 2, 3 ),
+			),
+			false
+		);
+
+		$this->assertSame( '', $this->promotions->offer_notice() );
+
+		( new ReviewNotice( $this->permissions ) )->record_choice( 'later' );
+		$this->assertNotSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * Dismissing one offer hides it for that user only, and no later offer.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_dismiss_is_per_offer_id() {
+		$this->show_offer_to_admin();
+		$admin = self::fixture_user( 'admin' );
+
+		$_GET['offer'] = 'test80';
+		$this->set_nonce( wp_create_nonce( Promotions::DISMISS_OFFER_ACTION ) );
+		$this->promotions->handle_dismiss_offer();
+
+		$this->assertSame( array( 'test80' ), get_user_meta( $admin, Promotions::DISMISSED_OFFERS_META, true ) );
+		$this->assertSame( array( admin_url( 'admin.php?page=' . Dashboard::MENU_SLUG ) ), $this->promotions->redirects );
+		$this->assertSame( '', $this->promotions->offer_notice() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$this->assertNotSame( '', $this->promotions->offer_notice() );
+
+		// The dismissed offer is over and another one runs.
+		$this->promotions->test_offers = array(
+			$this->offer(
+				array(
+					'starts' => '2020-01-01T00:00:00Z',
+					'ends'   => '2020-01-16T00:00:00Z',
+				)
+			),
+		);
+		wp_set_current_user( $admin );
+		$this->run_offer( 'later50' );
+		$this->assertNotSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * A bad nonce or a non-manager dies with 403; an unknown id writes nothing.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_dismiss_rejects_bad_nonce_and_unknown_id() {
+		$this->show_offer_to_admin();
+		$admin         = self::fixture_user( 'admin' );
+		$editor        = self::fixture_user( 'editor' );
+		$_GET['offer'] = 'test80';
+
+		$this->assert_dismiss_dies_with_403( 'handle_dismiss_offer' );
+
+		// The hints' nonce does not open this handler.
+		$this->set_nonce( wp_create_nonce( Promotions::DISMISS_ACTION ) );
+		$this->assert_dismiss_dies_with_403( 'handle_dismiss_offer' );
+
+		wp_set_current_user( $editor );
+		$this->set_nonce( wp_create_nonce( Promotions::DISMISS_OFFER_ACTION ) );
+		$this->assert_dismiss_dies_with_403( 'handle_dismiss_offer' );
+
+		wp_set_current_user( $admin );
+		$_GET['offer'] = 'unknown';
+		$this->set_nonce( wp_create_nonce( Promotions::DISMISS_OFFER_ACTION ) );
+		$this->promotions->handle_dismiss_offer();
+
+		$this->assertCount( 1, $this->promotions->redirects );
+		$this->assertFalse( $this->promotions->dismiss_offer( 0, 'test80' ) );
+		$this->assertSame( '', get_user_meta( $admin, Promotions::DISMISSED_OFFERS_META, true ) );
+		$this->assertSame( '', get_user_meta( $editor, Promotions::DISMISSED_OFFERS_META, true ) );
+	}
+
+	/**
+	 * Broken entries are skipped without an error, and a good one after them
+	 * still counts.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_malformed_offer_entries_are_skipped() {
+		$now    = strtotime( '2030-01-05T00:00:00Z' );
+		$broken = array(
+			'text',
+			array(),
+			array( 'id' => 'only-an-id' ),
+			$this->offer( array( 'id' => '' ) ),
+			$this->offer( array( 'id' => 'Not A Key' ) ),
+			$this->offer( array( 'percent' => 0 ) ),
+			$this->offer( array( 'percent' => '80' ) ),
+			$this->offer( array( 'starts' => 'not a date' ) ),
+			$this->offer( array( 'ends' => null ) ),
+			$this->offer( array( 'ends' => array() ) ),
+			$this->offer( array( 'ends' => '2029-12-31T00:00:00Z' ) ),
+		);
+
+		foreach ( $broken as $entry ) {
+			$this->promotions->test_offers = array( $entry );
+			$this->assertNull( $this->promotions->current_offer( $now ) );
+		}
+
+		$this->promotions->test_offers = array_merge( $broken, array( $this->offer() ) );
+		$this->assertSame( 'test80', $this->promotions->current_offer( $now )['id'] );
+	}
+
+	/**
+	 * The last full day in GMT, whatever the site's timezone.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_last_day_label_is_the_gmt_date() {
+		$this->promotions->test_offers = array( $this->offer() );
+		wp_set_current_user( self::fixture_user( 'admin' ) );
+		$this->on_screen( Dashboard::MENU_SLUG );
+		update_option( 'date_format', 'j F Y' );
+
+		foreach ( array( 'Asia/Dhaka', 'America/Bogota' ) as $timezone ) {
+			update_option( 'timezone_string', $timezone );
+
+			$this->assertStringContainsString( 'until 15 January 2030 (GMT).', $this->promotions->offer_notice( strtotime( '2030-01-05T00:00:00Z' ) ) );
+		}
+	}
+
+	/**
+	 * A release without an offer shows nothing.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_empty_offer_table_shows_nothing() {
+		wp_set_current_user( self::fixture_user( 'admin' ) );
+		$this->on_screen( Dashboard::MENU_SLUG );
+
+		$this->assertNull( $this->promotions->current_offer() );
+		$this->assertSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * A typo in the shipped table would be skipped silently, so every shipped
+	 * entry must be one the service accepts on its first day.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_shipped_offers_are_well_formed() {
+		$promotions = new Promotions( $this->permissions );
+
+		$this->assertIsArray( Promotions::OFFERS );
+
+		foreach ( Promotions::OFFERS as $offer ) {
+			$this->assertSame( $offer['id'], $promotions->current_offer( strtotime( $offer['starts'] ) )['id'] );
+		}
 	}
 
 	/**
@@ -509,6 +810,9 @@ final class PromotionsTest extends TestCase {
 	/**
 	 * No site-wide notice, no dashboard widget, and nothing on the front end.
 	 *
+	 * The offer notice uses `admin_notices` since 1.3.0; that it prints nothing
+	 * off plugin screens is tested above.
+	 *
 	 * @return void
 	 */
 	public function test_no_notices_widgets_or_front_end_output() {
@@ -516,7 +820,7 @@ final class PromotionsTest extends TestCase {
 
 		$this->promotions->register();
 
-		foreach ( array( 'admin_notices', 'all_admin_notices', 'network_admin_notices', 'user_admin_notices', 'wp_dashboard_setup', 'wp_network_dashboard_setup', 'the_content', 'wp_footer', 'render_block' ) as $hook ) {
+		foreach ( array( 'all_admin_notices', 'network_admin_notices', 'user_admin_notices', 'wp_dashboard_setup', 'wp_network_dashboard_setup', 'the_content', 'wp_footer', 'render_block' ) as $hook ) {
 			foreach ( isset( $wp_filter[ $hook ] ) ? $wp_filter[ $hook ]->callbacks : array() as $callbacks ) {
 				foreach ( $callbacks as $callback ) {
 					$function = $callback['function'];
@@ -559,6 +863,63 @@ final class PromotionsTest extends TestCase {
 	}
 
 	/**
+	 * An offer running from 1 to 15 January 2030 (GMT), with overrides.
+	 *
+	 * @param array $overrides Values to replace.
+	 * @return array
+	 */
+	private function offer( array $overrides = array() ): array {
+		return array_merge(
+			array(
+				'id'      => 'test80',
+				'percent' => 80,
+				'starts'  => '2030-01-01T00:00:00Z',
+				'ends'    => '2030-01-16T00:00:00Z',
+			),
+			$overrides
+		);
+	}
+
+	/**
+	 * Makes an offer run right now.
+	 *
+	 * @param string $id Offer id.
+	 * @return void
+	 */
+	private function run_offer( string $id = 'test80' ): void {
+		$this->promotions->test_offers[] = $this->offer(
+			array(
+				'id'     => $id,
+				'starts' => gmdate( 'Y-m-d\TH:i:s\Z', time() - DAY_IN_SECONDS ),
+				'ends'   => gmdate( 'Y-m-d\TH:i:s\Z', time() + DAY_IN_SECONDS ),
+			)
+		);
+	}
+
+	/**
+	 * Runs an offer that a manager sees on the dashboard.
+	 *
+	 * @return void
+	 */
+	private function show_offer_to_admin(): void {
+		$this->run_offer();
+		wp_set_current_user( self::fixture_user( 'admin' ) );
+		$this->on_screen( Dashboard::MENU_SLUG );
+
+		$this->assertNotSame( '', $this->promotions->offer_notice() );
+	}
+
+	/**
+	 * The escaped address of a Pro link, without a fragment.
+	 *
+	 * @param string $placement Expected `utm_medium`.
+	 * @return string
+	 */
+	private function tagged( string $placement ): string {
+		return esc_url( Promotions::PRO_URL . '?utm_source=plugin&utm_medium=' . $placement . '&utm_campaign=editorial-workflow' );
+	}
+
+	/**
 	 * Asserts no header link, tab, hint or action link shows.
 	 *
 	 * @return void
@@ -573,14 +934,15 @@ final class PromotionsTest extends TestCase {
 	}
 
 	/**
-	 * Asserts `handle_dismiss()` dies with 403 and redirects nowhere.
+	 * Asserts a dismiss handler dies with 403 and redirects nowhere.
 	 *
+	 * @param string $handler Method name.
 	 * @return void
 	 */
-	private function assert_dismiss_dies_with_403(): void {
+	private function assert_dismiss_dies_with_403( string $handler = 'handle_dismiss' ): void {
 		try {
-			$this->promotions->handle_dismiss();
-			$this->fail( 'handle_dismiss() did not die.' );
+			$this->promotions->$handler();
+			$this->fail( $handler . '() did not die.' );
 		} catch ( WPDieException $e ) {
 			$this->assertSame( 403, $e->getCode() );
 		}
@@ -627,7 +989,7 @@ final class PromotionsTest extends TestCase {
 		// The copy is matched as a PHP string literal, so prose in docblocks does
 		// not count. The product URL is not here: Getting Started links to the
 		// same site for its docs and help, which is not promotion.
-		return array( Promotions::DISMISS_ACTION, Promotions::DISMISSED_META, 'sit-cwm-hint', 'sit-cwm-shell__pro', "'Go Pro'", "'Learn about Pro'" );
+		return array( Promotions::DISMISS_ACTION, Promotions::DISMISSED_META, Promotions::DISMISS_OFFER_ACTION, Promotions::DISMISSED_OFFERS_META, 'sit-cwm-hint', 'sit-cwm-offer-notice', 'sit-cwm-shell__pro', "'Go Pro'", "'Learn about Pro'" );
 	}
 
 	/**

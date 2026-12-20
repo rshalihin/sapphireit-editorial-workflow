@@ -240,8 +240,9 @@ test.describe( 'Freemius opt-in', () => {
 		for ( const slug of ABSENT_PAGES ) {
 			await page.goto( `/wp-admin/admin.php?page=${ slug }` );
 			await expect(
+				// The second wording is WordPress 7.2's.
 				page.getByText(
-					'Sorry, you are not allowed to access this page.'
+					/Sorry, you are not allowed to access this page\.|The requested page does not exist\./
 				),
 				slug
 			).toBeVisible();
@@ -257,9 +258,12 @@ test.describe( 'Freemius opt-in', () => {
 		await requestUtils.deactivatePlugin( 'hello-dolly' );
 
 		try {
-			await requestUtils.deactivatePlugin(
-				'sapphireit-editorial-workflow'
-			);
+			// By file: `deactivatePlugin()` looks plugins up by display name.
+			await requestUtils.rest( {
+				method: 'PUT',
+				path: `/wp/v2/plugins/${ PLUGIN_FILE.replace( /\.php$/, '' ) }`,
+				data: { status: 'inactive' },
+			} );
 			await admin.visitAdminPage( 'plugins.php' );
 
 			// The probe fixture declares `Requires Plugins` on this plugin, so

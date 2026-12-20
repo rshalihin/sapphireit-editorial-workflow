@@ -1,4 +1,4 @@
-# SapphireIT Editorial Workflow
+# Editorial Workflow & Content Approval by SapphireIT
 
 An editorial approval workflow for WordPress, with an enforceable publish gate
 and a complete audit trail. AI can draft it. A human approves it. You can prove

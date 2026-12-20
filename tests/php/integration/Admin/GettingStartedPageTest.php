@@ -333,6 +333,23 @@ final class GettingStartedPageTest extends TestCase {
 	}
 
 	/**
+	 * The docs card links straight to the docs' new address.
+	 *
+	 * @return void
+	 */
+	public function test_docs_card_links_to_the_new_address() {
+		wp_set_current_user( self::fixture_user( 'editor' ) );
+
+		$html = $this->render_page();
+
+		$this->assertStringContainsString(
+			'href="' . esc_url( 'https://sapphireitlabs.com/docs/editorial-workflow/?utm_source=plugin&utm_medium=getting-started-docs&utm_campaign=editorial-workflow' ) . '"',
+			$html
+		);
+		$this->assertStringNotContainsString( '/editorial-workflow/docs', $html );
+	}
+
+	/**
 	 * Empty URL constants and lists hide their cards and links.
 	 *
 	 * @return void
@@ -404,7 +421,7 @@ final class GettingStartedPageTest extends TestCase {
 			$this->assertStringContainsString( '<span class="screen-reader-text"> (opens in a new tab)</span>', $link[0], $link[1] );
 		}
 
-		foreach ( array( GettingStartedPage::SUPPORT_URL, 'https://example.com/', 'https://example.com/docs', 'https://example.com/tour' ) as $url ) {
+		foreach ( array( GettingStartedPage::SUPPORT_URL, 'https://example.com/?utm_source=plugin&utm_medium=getting-started&utm_campaign=editorial-workflow', 'https://example.com/docs?utm_source=plugin&utm_medium=getting-started-docs&utm_campaign=editorial-workflow', 'https://example.com/tour' ) as $url ) {
 			$this->assertStringContainsString( 'href="' . esc_url( $url ) . '"', $html );
 		}
 	}
@@ -473,6 +490,7 @@ final class GettingStartedPageTest extends TestCase {
 		$this->assertStringContainsString( 'Publish gate:', $html );
 		$this->assertStringContainsString( 'Email notifications:', $html );
 		$this->assertStringContainsString( 'AI use is declared by people or tools, never detected.', $html );
+		$this->assertStringNotContainsString( 'WORKFLOW.md', $html, 'The release zip does not ship it.' );
 		$this->assertLessThan( strpos( $html, 'id="sit-cwm-gs-reference"' ), strpos( $html, 'How content moves' ) );
 	}
 

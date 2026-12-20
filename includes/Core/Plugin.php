@@ -21,6 +21,7 @@ use Sit_Cwm\Admin\GettingStartedPage;
 use Sit_Cwm\Admin\GovernanceReportPage;
 use Sit_Cwm\Admin\PluginActionLinks;
 use Sit_Cwm\Admin\Promotions;
+use Sit_Cwm\Admin\ReviewNotice;
 use Sit_Cwm\Admin\Settings as SettingsPage;
 use Sit_Cwm\Audit\ActivityExporter;
 use Sit_Cwm\Content\PostMeta;
@@ -108,6 +109,7 @@ final class Plugin {
 			'governance.ai_stamper',
 			'disclosure.shortcode',
 			'disclosure.block',
+			'admin.review_notice',
 		),
 		'admin' => array(
 			'admin.shell',
@@ -652,11 +654,19 @@ final class Plugin {
 			}
 		);
 
-		// The only promotion code (roadmap §4.5); depends on nothing admin-side.
+		// The only promotion code (roadmap §4.5). Its offer notice gives way to the review request.
 		$this->container->set(
 			'admin.promotions',
 			static function ( Container $c ) {
-				return new Promotions( $c->get( 'permission_manager' ) );
+				return new Promotions( $c->get( 'permission_manager' ), $c->get( 'admin.review_notice' ) );
+			}
+		);
+
+		// Boots in `core`, not `admin`: it counts approvals, which arrive over REST.
+		$this->container->set(
+			'admin.review_notice',
+			static function ( Container $c ) {
+				return new ReviewNotice( $c->get( 'permission_manager' ) );
 			}
 		);
 

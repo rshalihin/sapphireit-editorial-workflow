@@ -122,4 +122,36 @@ test.describe( 'Workflow dashboard', () => {
 		await admin.visitAdminPage( DASHBOARD, query( 'status=approved' ) );
 		await expect( rows ).toHaveCount( 2 );
 	} );
+
+	// The dialogs draw on components that core has removed before (7.2), which
+	// took the whole dashboard down.
+	test( 'every row dialog opens, and the due date one saves', async ( {
+		admin,
+		page,
+	} ) => {
+		await admin.visitAdminPage( DASHBOARD, query( 'status=review' ) );
+
+		const row = page
+			.locator( '.dataviews-view-table tbody tr' )
+			.filter( { hasText: 'E2E dash Alpha' } );
+
+		for ( const name of [ 'Change status', 'Assign reviewer' ] ) {
+			await row.getByRole( 'button', { name: 'Actions' } ).click();
+			await page.getByRole( 'menuitem', { name } ).click();
+			await expect( page.getByRole( 'dialog' ), name ).toBeVisible();
+			await page.keyboard.press( 'Escape' );
+			await expect( page.getByRole( 'dialog' ), name ).toHaveCount( 0 );
+		}
+
+		await row.getByRole( 'button', { name: 'Actions' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Set due date' } ).click();
+
+		const dialog = page.getByRole( 'dialog', { name: 'Set due date' } );
+
+		await dialog.locator( 'input[type="date"]' ).fill( '2031-05-20' );
+		await dialog.getByRole( 'button', { name: 'Save' } ).click();
+
+		await expect( dialog ).toHaveCount( 0 );
+		await expect( row ).toContainText( 'May 20, 2031' );
+	} );
 } );

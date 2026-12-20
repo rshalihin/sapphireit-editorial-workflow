@@ -599,7 +599,8 @@ curl -sS -u "$CWM_AUTH" -D- -G \
 
 With `X-WP-Total` and `X-WP-TotalPages` headers. `title` is the **raw** post
 title — escape it at output. `edit_link` is `""` when the user cannot edit the
-post. `ai_origin` (since 1.2) is the declared value, `""` when nothing was
+post. Since 1.3, `last_activity` is `null` when the user may not view the post's
+activity. `ai_origin` (since 1.2) is the declared value, `""` when nothing was
 declared; unlike the workflow route it is a bare string, with no label or hint.
 
 Since 1.2, a row may carry extra keys from an add-on (`sit_cwm_posts_item`). The

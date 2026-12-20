@@ -151,6 +151,36 @@ final class RefusalNoticesTest extends TestCase {
 	}
 
 	/**
+	 * The block editor hides classic notices, so the queue waits for a screen
+	 * that shows them.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_block_editor_screen_keeps_the_queue() {
+		$user = self::fixture_user( 'author' );
+		$post = self::factory()->post->create(
+			array(
+				'post_author' => $user,
+				'post_status' => 'draft',
+			)
+		);
+		$this->notices->queue( $user, $post );
+		wp_set_current_user( $user );
+		set_current_screen( 'post' );
+		get_current_screen()->is_block_editor( true );
+
+		$this->assertSame( '', $this->render() );
+		$this->assertSame( array( $post ), $this->notices->pending( $user ) );
+
+		get_current_screen()->is_block_editor( false );
+
+		$this->assertStringContainsString( 'was not published', $this->render() );
+		$this->assertSame( array(), $this->notices->pending( $user ) );
+	}
+
+	/**
 	 * Rendering is hooked on `admin_notices`.
 	 *
 	 * @return void

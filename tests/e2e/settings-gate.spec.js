@@ -95,7 +95,7 @@ test.describe( 'Settings: publish gate and notifications', () => {
 		).toBeChecked();
 	} );
 
-	test( 'an editor gets no menu item and a 403 on the direct URL', async ( {
+	test( 'an editor gets no menu item and is refused on the direct URL', async ( {
 		page,
 	} ) => {
 		await loginAs( page, 'cwm_settings_editor' );
@@ -106,6 +106,11 @@ test.describe( 'Settings: publish gate and notifications', () => {
 
 		const response = await page.goto( SETTINGS );
 
-		expect( response.status() ).toBe( 403 );
+		// Core refuses before the page renders: 403 up to WordPress 7.1, and 404
+		// from 7.2, which treats a page missing from the user's menu as unknown.
+		expect( [ 403, 404 ] ).toContain( response.status() );
+		await expect( page.locator( 'form.sit-cwm-settings' ) ).toHaveCount(
+			0
+		);
 	} );
 } );

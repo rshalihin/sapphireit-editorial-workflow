@@ -731,3 +731,21 @@ export function setUserCap( requestUtils, userId, cap, grant ) {
 		data: { user_id: userId, cap, grant },
 	} );
 }
+
+/**
+ * Arranges the plugin's two notices. Without this, no offer runs on a test
+ * site, whatever the date.
+ *
+ * @param {Object}        requestUtils   Request utils fixture.
+ * @param {Object}        state          What to set; leave a key out to keep it.
+ * @param {'reset'|'due'} [state.review] The review request's state.
+ * @param {boolean}       [state.offer]  Whether an offer runs now.
+ * @return {Promise<{review: Object|null, offer: boolean}>} State afterwards.
+ */
+export function setNotices( requestUtils, state ) {
+	return requestUtils.rest( {
+		method: 'POST',
+		path: `${ E2E_NAMESPACE }/notices`,
+		data: state,
+	} );
+}

@@ -29,6 +29,7 @@ import {
 	isProActive,
 	loginAs,
 	openWorkflowSidebar,
+	setNotices,
 	setUserCap,
 } from './utils';
 
@@ -53,6 +54,17 @@ const HINTS = [
 		'page=sit-cwm-settings',
 		'Email notifications',
 	],
+];
+
+/**
+ * The plugin's own screens.
+ *
+ * @type {string[]}
+ */
+const PLUGIN_SCREENS = [
+	'page=sit-cwm-dashboard',
+	'page=sit-cwm-report',
+	'page=sit-cwm-settings',
 ];
 
 /**
@@ -136,6 +148,7 @@ test.describe( 'Promotion of Pro (phase 49)', () => {
 	} );
 
 	test.afterAll( async ( { requestUtils } ) => {
+		await setNotices( requestUtils, { review: 'reset', offer: false } );
 		// Deleting the users drops their dismissed hints with them.
 		await requestUtils.deleteAllPosts();
 		await requestUtils.deleteAllUsers();
@@ -243,11 +256,70 @@ test.describe( 'Promotion of Pro (phase 49)', () => {
 		).toHaveCount( 0 );
 	} );
 
-	test( 'non-managers see no promotion at all', async ( { page } ) => {
+	test( 'a running offer shows on every plugin screen until dismissed', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		// eslint-disable-next-line playwright/no-skipped-test -- Deliberate: Pro active is its own test below.
+		test.skip( proActive, PRO_OWNED );
+
+		await setNotices( requestUtils, { review: 'reset', offer: true } );
+		await loginAs( page, MANAGER );
+
+		const offer = page.locator( '.sit-cwm-offer-notice' );
+
+		for ( const screen of PLUGIN_SCREENS ) {
+			await visit( page, 'admin.php', screen );
+			await expect( offer, screen ).toBeVisible();
+		}
+
+		await expect( offer ).toContainText( '80% off your first payment' );
+
+		const pricing = offer.getByRole( 'link', { name: /See Pro pricing/ } );
+		await expect( pricing ).toHaveAttribute(
+			'href',
+			/^https:\/\/sapphireitlabs\.com\/editorial-workflow\/\?.*utm_medium=offer-notice.*#pricing$/
+		);
+		await expect( pricing ).toHaveAttribute( 'target', '_blank' );
+
+		// Not on core screens.
+		for ( const path of [ 'index.php', 'edit.php', 'plugins.php' ] ) {
+			await page.goto( `/wp-admin/${ path }` );
+			await expect( offer, path ).toHaveCount( 0 );
+		}
+
+		await visit( page, 'admin.php', 'page=sit-cwm-settings' );
+		await offer.getByRole( 'link', { name: 'Dismiss' } ).click();
+		await expect( page ).toHaveURL( /page=sit-cwm-settings/ );
+		await expect( offer ).toHaveCount( 0 );
+		await page.reload();
+		await expect( offer ).toHaveCount( 0 );
+
+		// Dismissal is per user, and the review request goes first.
+		await loginAs( page, ADMIN.username, ADMIN.password );
+		await visit( page, 'admin.php', 'page=sit-cwm-settings' );
+		await expect( offer ).toHaveCount( 1 );
+
+		await setNotices( requestUtils, { review: 'due' } );
+		await page.reload();
+		await expect( page.locator( '.sit-cwm-review-notice' ) ).toBeVisible();
+		await expect( offer ).toHaveCount( 0 );
+
+		await setNotices( requestUtils, { review: 'reset' } );
+	} );
+
+	test( 'non-managers see no promotion at all', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		await setNotices( requestUtils, { offer: true } );
 		await loginAs( page, EDITOR );
 		await visit( page, 'admin.php', 'page=sit-cwm-dashboard' );
 
 		await expect( page.locator( '.sit-cwm-hint' ) ).toHaveCount( 0 );
+		await expect( page.locator( '.sit-cwm-offer-notice' ) ).toHaveCount(
+			0
+		);
 		await expect( page.locator( '.sit-cwm-shell__pro' ) ).toHaveCount( 0 );
 		await expect(
 			page
@@ -258,7 +330,9 @@ test.describe( 'Promotion of Pro (phase 49)', () => {
 
 	test( 'nothing in the block editor, no site-wide notice', async ( {
 		page,
+		requestUtils,
 	} ) => {
+		await setNotices( requestUtils, { offer: true } );
 		await loginAs( page, ADMIN.username, ADMIN.password );
 
 		const panel = await openWorkflowSidebar( page, postId );
@@ -266,6 +340,7 @@ test.describe( 'Promotion of Pro (phase 49)', () => {
 
 		const editorHtml = await page.content();
 		expect( editorHtml ).not.toContain( 'sit-cwm-hint' );
+		expect( editorHtml ).not.toContain( 'sit-cwm-offer-notice' );
 		expect( editorHtml ).not.toContain( 'Learn about Pro' );
 
 		// Core screens get nothing: no notice, no dashboard widget.
@@ -281,18 +356,23 @@ test.describe( 'Promotion of Pro (phase 49)', () => {
 		}
 	} );
 
-	test( 'with Pro active, Free promotes nothing', async ( { page } ) => {
+	test( 'with Pro active, Free promotes nothing', async ( {
+		page,
+		requestUtils,
+	} ) => {
 		// eslint-disable-next-line playwright/no-skipped-test -- Deliberate: only a site with Pro has this state.
 		test.skip( ! proActive, 'Needs Pro active.' );
 
+		await setNotices( requestUtils, { review: 'reset', offer: true } );
+
 		await loginAs( page, ADMIN.username, ADMIN.password );
 
-		for ( const screen of [
-			'page=sit-cwm-dashboard',
-			'page=sit-cwm-report',
-			'page=sit-cwm-settings',
-		] ) {
+		for ( const screen of PLUGIN_SCREENS ) {
 			await visit( page, 'admin.php', screen );
+			await expect(
+				page.locator( '.sit-cwm-offer-notice' ),
+				screen
+			).toHaveCount( 0 );
 
 			await expect( page.locator( '.sit-cwm-hint' ), screen ).toHaveCount(
 				0

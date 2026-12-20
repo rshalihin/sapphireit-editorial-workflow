@@ -23,7 +23,7 @@ npm run env:start    # wp-env: WordPress on http://localhost:8888
 Then:
 
 1. Open <http://localhost:8888/wp-admin> (`admin` / `password`).
-2. **Plugins** → activate **SapphireIT Editorial Workflow**.
+2. **Plugins** → activate **Editorial Workflow & Content Approval by SapphireIT**.
 3. **Posts → Add New**, give it a title, save a draft.
 4. Click the **Editorial Workflow** icon in the top-right toolbar — the sidebar
    shows **Draft** and one button, **Move to Writing**.
@@ -347,8 +347,10 @@ mu-plugin `tests/e2e/fixtures/sit-cwm-e2e-helpers.php`. It captures every
 `wp_mail()` call instead of sending it and adds routes under `sit-cwm-e2e/v1`
 (captured mails, settings, a cron go-live, a raw `wp_publish_post()`, raw
 activity rows; from 1.2.0 also seeded activity rows, the probe's checklist
-flag, a per-user `sit_cwm_*` capability and the Freemius opt-in state), each
-limited to `manage_options`. From 1.2.0 it also skips the Freemius opt-in on
+flag, a per-user `sit_cwm_*` capability and the Freemius opt-in state; from
+1.3.0 also the state of the review request and the Pro offer), each limited to
+`manage_options`. From 1.3.0 it also replaces the shipped offer table, so no
+offer runs in the specs, whatever the date, unless a spec turns one on. From 1.2.0 it also skips the Freemius opt-in on
 every request (unless `freemius-optin.spec.js` is showing it), so wp-env,
 which never runs the setup script, does not get the opt-in screen either, and
 turns on Application Passwords over plain HTTP for `agent-flow.spec.js`. wp-env maps it into
@@ -375,6 +377,10 @@ script installs it); `probe-addon.spec.js` activates it for its own tests.
 | `disclosure.spec.js` | Shortcode and block silent while off, rendered when on, the block's inserter visibility, nothing for content published without approval |
 | `governance-report.spec.js` | Report figures from seeded activity, the period in the URL, 403 for editors, the export button |
 | `agent-flow.spec.js` | `docs/AGENTS.md` run as written over Application Passwords; the agent cannot approve, nor publish when the gate enforces |
+
+The 1.3.0 notices are covered by `review-notice.spec.js` (due, *Maybe later*,
+*Never ask again*, managers only) and `promotions.spec.js` (the offer: plugin
+screens only, dismissed per user, gives way to the review request).
 
 They run with the rest of the suite (`npm run test:e2e`, or
 `npm run test:e2e:local` without Docker), except `cli-matrix.spec.js`. That
@@ -714,12 +720,21 @@ as a bundled package: `dashboard.asset.php` has no `wp-dataviews` dependency,
 and the bundle never reads a `wp.dataviews` global (the only `wp-dataviews`
 strings are CSS custom properties).
 
+`webpack.config.js` points the import at `@wordpress/dataviews/wp`, the build
+made for plugins (1.3.0). It carries its own copy of the components DataViews
+needs. The default build unlocks private components from the site's
+`wp-components` instead; WordPress 7.2 removed several of them, so every
+dashboard dialog crashed, and `Menu` is marked for removal in 7.3. The `/wp`
+build contains about 1 MB of inline source maps, and its components count element
+ids apart from core's, so a label could point at another control's field.
+`bin/lib/prepare-dataviews.js` fixes both during the build.
+
 Measured with `@wordpress/dataviews` 11.3.0:
 
 | File | Minified | Gzipped |
 |---|---|---|
-| `dashboard.js` | 297 KiB | 81 KiB |
-| `dashboard.css` (includes DataViews' styles) | 66.6 KiB | 8.6 KiB |
+| `dashboard.js` | 787 KiB | 233 KiB |
+| `dashboard.css` (includes DataViews' styles) | 77.9 KiB | 10.5 KiB |
 | `sidebar.js` | 28.9 KiB | 9.0 KiB |
 
 The budget is < ~300 KB gzipped for the dashboard. Webpack's 244 KiB
@@ -727,7 +742,8 @@ The budget is < ~300 KB gzipped for the dashboard. Webpack's 244 KiB
 
 ### Why DataViews is pinned at 11.3.0
 
-The bundled DataViews is not self-contained: it opts into core's
+The default build of DataViews is not self-contained (the `/wp` build above
+since 1.3.0 is, and was checked on 6.8 and 7.2): it opts into core's
 `wp-private-apis` and unlocks private components from core's `wp-components`,
 so the DataViews version decides the oldest WordPress the dashboard runs on.
 Checked against real core builds on a scratch site:
@@ -738,6 +754,7 @@ Checked against real core builds on a scratch site:
 | 6.6, 6.7 | throws: `Menu.TriggerButton` missing from core components | not printed (`wp-theme`) |
 | 6.8, 6.9, 7.0 | works | not printed (`wp-theme`) |
 | 7.1 | works | works |
+| 7.2 | default build: dialogs throw (`kebabCase` missing); `/wp` build: works | not checked |
 
 Every release with `DataForm` needs at least the 6.6 consent string, and 12.0+
 depends on `@wordpress/ui`, which imports `@wordpress/theme` (`wp-theme`,

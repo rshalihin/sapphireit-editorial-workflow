@@ -103,7 +103,7 @@ final class AdminFooterTest extends TestCase {
 
 			$text = $this->footer->filter_footer_text( 'core text' );
 
-			$this->assertStringContainsString( '<strong>SapphireIT Editorial Workflow</strong>', $text, $page );
+			$this->assertStringContainsString( '<strong>Editorial Workflow</strong>', $text, $page );
 			$this->assertStringContainsString( 'href="' . esc_url( AdminFooter::REVIEW_URL ) . '"', $text, $page );
 			$this->assertStringContainsString( 'class="sit-cwm-rating-link"', $text, $page );
 			$this->assertStringContainsString( 'rel="noopener noreferrer"', $text, $page );

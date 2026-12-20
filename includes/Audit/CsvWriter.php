@@ -50,13 +50,18 @@ final class CsvWriter {
 	/**
 	 * Writes one neutralised row.
 	 *
+	 * PHP's own escape character is switched off: with it, a quote after a
+	 * backslash is not doubled, so a cell could close itself and start a new
+	 * one that was never neutralised.
+	 *
 	 * @since 1.2.0
+	 * @since 1.3.0 Quotes are always doubled, also after a backslash.
 	 *
 	 * @param resource $handle Writable stream.
 	 * @param array    $cells  Cells, in column order.
 	 * @return void
 	 */
 	public static function write_row( $handle, array $cells ): void {
-		fputcsv( $handle, array_map( array( self::class, 'neutralise' ), $cells ), ',', '"', '\\' );
+		fputcsv( $handle, array_map( array( self::class, 'neutralise' ), $cells ), ',', '"', '' );
 	}
 }

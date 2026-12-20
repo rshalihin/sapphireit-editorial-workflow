@@ -265,13 +265,16 @@
 	}
 }
 
-@media (max-width: 782px) {
+// Below about 1100px (core's admin menu open) the two columns no longer fit
+// and stack. The tabs become a wrapping row above the panel, and scroll away:
+// sticky, they would cover it. The breakpoint leaves room for a scrollbar,
+// which the media query counts as width.
+@media (max-width: 1120px) {
 
 	.sit-cwm-settings {
 		gap: var(--sit-cwm-gap);
 	}
 
-	// The tabs become a wrapping row above the panel.
 	.sit-cwm-settings__tabs {
 		position: static;
 		flex-basis: 100%;
@@ -282,6 +285,9 @@
 			flex-flow: row wrap;
 		}
 	}
+}
+
+@media (max-width: 782px) {
 
 	.sit-cwm-settings__panels {
 		padding: 4px 16px 20px;

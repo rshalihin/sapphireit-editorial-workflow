@@ -611,10 +611,109 @@ function sit_cwm_e2e_user_cap( WP_REST_Request $request ) {
 }
 
 /**
+ * Option that makes the test offer current (set by `promotions.spec.js`).
+ *
+ * @since 1.3.0
+ * @var string
+ */
+const SIT_CWM_E2E_OFFER_OPTION = 'sit_cwm_e2e_offer';
+
+/**
+ * Replaces the shipped offer table, so what the specs see does not depend on
+ * today's date: no offer at all, or one that runs now while
+ * `SIT_CWM_E2E_OFFER_OPTION` is set. Everything else is the plugin's own code.
+ *
+ * The plugin has no filter for the table on purpose, so this swaps the service
+ * behind the two offer hooks for a subclass.
+ *
+ * @since 1.3.0
+ *
+ * @param \Sit_Cwm\Core\Plugin $plugin The booted plugin.
+ * @return void
+ */
+function sit_cwm_e2e_replace_offers( $plugin ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Action signature.
+	$container = sit_cwm_container();
+
+	// Before 1.3.0 there are no offers to replace.
+	if ( null === $container || ! $container->has( 'admin.review_notice' ) || ! $container->has( 'admin.promotions' ) ) {
+		return;
+	}
+
+	$shipped = $container->get( 'admin.promotions' );
+	$action  = 'admin_post_' . \Sit_Cwm\Admin\Promotions::DISMISS_OFFER_ACTION;
+
+	remove_action( 'admin_notices', array( $shipped, 'render_offer_notice' ) );
+	remove_action( $action, array( $shipped, 'handle_dismiss_offer' ) );
+
+	// phpcs:disable Squiz.Commenting.FunctionComment.Missing -- One-method test double.
+	$double = new class( $container->get( 'permission_manager' ), $container->get( 'admin.review_notice' ) ) extends \Sit_Cwm\Admin\Promotions {
+		protected function offers(): array {
+			if ( ! get_option( SIT_CWM_E2E_OFFER_OPTION ) ) {
+				return array();
+			}
+
+			return array(
+				array(
+					'id'      => 'e2e-offer',
+					'percent' => 80,
+					'starts'  => gmdate( 'Y-m-d\TH:i:s\Z', time() - DAY_IN_SECONDS ),
+					'ends'    => gmdate( 'Y-m-d\TH:i:s\Z', time() + WEEK_IN_SECONDS ),
+				),
+			);
+		}
+	};
+	// phpcs:enable Squiz.Commenting.FunctionComment.Missing
+
+	add_action( 'admin_notices', array( $double, 'render_offer_notice' ) );
+	add_action( $action, array( $double, 'handle_dismiss_offer' ) );
+}
+add_action( 'sit_cwm_loaded', 'sit_cwm_e2e_replace_offers' );
+
+/**
+ * `POST /notices`: arranges the plugin's two notices.
+ *
+ * `review` is `reset` (a site that has not opened the plugin yet) or `due`
+ * (used for 15 days, three posts approved); `offer` says whether an offer runs.
+ *
+ * @since 1.3.0
+ *
+ * @param WP_REST_Request $request Request.
+ * @return WP_REST_Response
+ */
+function sit_cwm_e2e_notices( WP_REST_Request $request ) {
+	if ( 'due' === $request['review'] ) {
+		update_option(
+			'sit_cwm_review_notice',
+			array(
+				'first_seen'     => time() - 15 * DAY_IN_SECONDS,
+				'approved_posts' => array( 1, 2, 3 ),
+			),
+			false
+		);
+	} elseif ( 'reset' === $request['review'] ) {
+		delete_option( 'sit_cwm_review_notice' );
+	}
+
+	if ( true === $request['offer'] ) {
+		update_option( SIT_CWM_E2E_OFFER_OPTION, 1, false );
+	} elseif ( false === $request['offer'] ) {
+		delete_option( SIT_CWM_E2E_OFFER_OPTION );
+	}
+
+	return rest_ensure_response(
+		array(
+			'review' => get_option( 'sit_cwm_review_notice', null ),
+			'offer'  => (bool) get_option( SIT_CWM_E2E_OFFER_OPTION ),
+		)
+	);
+}
+
+/**
  * Registers the fixture routes.
  *
  * @since 1.1.0
  * @since 1.2.0 Adds `/freemius`, `/activity` (POST, DELETE) and `/probe-checklist`.
+ * @since 1.3.0 Adds `/notices`.
  *
  * @return void
  */
@@ -767,6 +866,25 @@ function sit_cwm_e2e_register_routes() {
 				'done'    => array(
 					'type'     => 'boolean',
 					'required' => true,
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		$namespace,
+		'/notices',
+		array(
+			'methods'             => WP_REST_Server::CREATABLE,
+			'callback'            => 'sit_cwm_e2e_notices',
+			'permission_callback' => 'sit_cwm_e2e_can_use',
+			'args'                => array(
+				'review' => array(
+					'type' => 'string',
+					'enum' => array( 'reset', 'due' ),
+				),
+				'offer'  => array(
+					'type' => 'boolean',
 				),
 			),
 		)

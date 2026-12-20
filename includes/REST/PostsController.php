@@ -659,6 +659,7 @@ class PostsController extends AbstractController {
 	 *
 	 * @since 1.0.0
 	 * @since 1.2.0 Added ai_origin and the `sit_cwm_posts_item` filter.
+	 * @since 1.3.0 `last_activity` is null for users who may not view the post's activity.
 	 *
 	 * @param WP_Post $post     Post.
 	 * @param int     $user_id  Requesting user id.
@@ -673,6 +674,7 @@ class PostsController extends AbstractController {
 		$due_date    = $this->posts->get_due_date( $post->ID );
 		$author_id   = (int) $post->post_author;
 		$transitions = $this->workflow->get_available_transitions( $post->ID, $user_id );
+		$hints       = $this->workflow->get_capability_hints( $post->ID, $transitions, $user_id );
 
 		$core = array(
 			'post_id'               => $post->ID,
@@ -690,10 +692,10 @@ class PostsController extends AbstractController {
 			'due_date'              => $due_date,
 			'is_overdue'            => '' !== $due_date && $due_date < $today && ! $this->statuses->is_final( $status, $post->ID ),
 			'ai_origin'             => $this->posts->get_ai_origin( $post->ID ),
-			'last_activity'         => isset( $activity[ $post->ID ][0] ) ? $this->formatter->format( $activity[ $post->ID ][0], $users ) : null,
+			'last_activity'         => $hints['can_view_activity'] && isset( $activity[ $post->ID ][0] ) ? $this->formatter->format( $activity[ $post->ID ][0], $users ) : null,
 			'edit_link'             => (string) get_edit_post_link( $post->ID, 'raw' ),
 			'available_transitions' => $transitions,
-			'capabilities'          => $this->workflow->get_capability_hints( $post->ID, $transitions, $user_id ),
+			'capabilities'          => $hints,
 		);
 
 		/**

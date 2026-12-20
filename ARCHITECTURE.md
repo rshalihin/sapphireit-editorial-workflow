@@ -235,7 +235,8 @@ never moves the workflow.
 | `Settings` | The settings screen, via the Settings API only — `options.php` handles the nonce, and `option_page_capability_sit_cwm_settings_group` makes it require `sit_cwm_manage_workflows` instead of `manage_options`. |
 | `GettingStartedPage` | `Workflow → Getting Started`, opened by the header's **Help** link (not a tab, so the tab row stays short with Pro's five tabs): setup steps (managers only, worked out from real settings and content on every render), video tour, tutorials, docs, help links, "How content moves" and "Who can do what, and what the settings do" (the reference that was the Settings screen's core Help pull-down before 1.2.0; Settings adds no help tab now, so there is one Help). Plain PHP; no React, no embed, no remote request. Freemius's `first-path` lands here. |
 | `AdminFooter` | The review request and plugin version in the footer, on plugin screens only (asks `AdminShell`). |
-| `Promotions` | The only promotion code (roadmap §4.5, phase 49). `stage()` is derived, never fetched: `owned` when Pro is loaded (`sit_cwm_pro_fs()` exists or `sit_cwm_pro_loaded` fired) or `sit_cwm_show_promotions` returns false; `none` when the SDK reports no add-ons or paid plans; otherwise `on_sale`. Only in `on_sale`, for `can_manage()` users, on core plugin screens: a plain "Pro" text link in `.sit-cwm-shell__aside`, the "Go Pro" plugin-row link (Plugins screen), and four one-line hints (`export` on the governance report, `overdue` on the dashboard above the tiles, `notifications` and `workflows` in Settings). Each hint is dismissed per user, for good, through `admin_post_sit_cwm_dismiss_hint` (nonce, then `can_manage()`), stored in user meta `sit_cwm_dismissed_hints`. Nothing in the editors, no notices, no dashboard widgets, nothing on the front end. No founding-customer notice: the SDK does not expose the coupons left. Every link opens `PRO_URL` (the author's site) in a new tab: Pro is bought there, never inside WordPress (guideline 8), and there is no Add-Ons tab; see `sit_cwm_fs()` for how the SDK's Add-Ons page, checkout and auto-install are closed. |
+| `Promotions` | The only promotion code (roadmap §4.5, phase 49). `stage()` is derived, never fetched: `owned` when Pro is loaded (`sit_cwm_pro_fs()` exists or `sit_cwm_pro_loaded` fired) or `sit_cwm_show_promotions` returns false; `none` when the SDK reports no add-ons or paid plans; otherwise `on_sale`. Only in `on_sale`, for `can_manage()` users, on core plugin screens: a plain "Pro" text link in `.sit-cwm-shell__aside`, the "Go Pro" plugin-row link (Plugins screen), and four one-line hints (`export` on the governance report, `overdue` on the dashboard above the tiles, `notifications` and `workflows` in Settings). Each hint is dismissed per user, for good, through `admin_post_sit_cwm_dismiss_hint` (nonce, then `can_manage()`), stored in user meta `sit_cwm_dismissed_hints`. While an offer from the shipped `OFFERS` table runs (1.3.0; dates copied from the author's site, nothing fetched, `ends` exclusive), the same screens and users also get one notice with the discount and its last day in GMT. It is dismissed per user and per offer id through `admin_post_sit_cwm_dismiss_offer` (nonce, then `can_manage()`), stored in user meta `sit_cwm_dismissed_offers`, and gives way to `ReviewNotice`. Nothing in the editors, no site-wide notices, no dashboard widgets, nothing on the front end. No founding-customer notice: the SDK does not expose the coupons left. Every link opens `PRO_URL` (the author's site) in a new tab, tagged by `tagged_url()` with fixed UTM values that name only the placement (1.3.0); the header, plugin-row and offer links open `#pricing`: Pro is bought there, never inside WordPress (guideline 8), and there is no Add-Ons tab; see `sit_cwm_fs()` for how the SDK's Add-Ons page, checkout and auto-install are closed. |
+| `ReviewNotice` | `@internal`, 1.3.0. One notice asking for a WordPress.org review, on core plugin screens only, for `can_manage()` users, 14 days after the first visit to a plugin screen and once three different posts have been approved. The answer is site-wide and goes through `admin_post_sit_cwm_review_choice` (nonce, then `can_manage()`): "Maybe later" hides it for 14 days, "Leave a review" and "Never ask again" for good. Boots in the `core` phase, because approvals arrive over REST, where `is_admin()` is false. `is_showing()` lets another notice stand back, so a page never carries two. |
 
 ### The admin shell
 
@@ -489,7 +490,8 @@ autosave or revision. This is what keeps a live post in re-review live.
   `error_log()` under `WP_DEBUG`. The recorder's own work is wrapped as well, so
   a failing recorder never blocks a publish.
 - **Notices.** `RefusalNotices` keeps a per-user transient of refused post ids
-  and prints them on that user's next admin screen. The block editor shows the
+  and prints them on that user's next admin screen outside the block editor, where
+  core hides classic notices. The block editor shows the
   REST error itself, so A-rest queues none.
 
 ### Publication logging
@@ -1290,6 +1292,7 @@ compared on `plugins_loaded`, so an upgrade runs without reactivation.
 | `sit_cwm_settings` | yes | `{ post_types, delete_data_on_uninstall, publish_gate: { post_type: mode }, notifications: { event: bool }, prevent_self_approval, ai_origin_defaults: { post_type: ai_origin }, require_attestation }` — small on purpose. Missing keys are filled from `Settings::defaults()`, so 1.0 sites need no migration |
 | `sit_cwm_db_version` | no | Schema version (still `1.0.0`: 1.1 changes no schema) |
 | `sit_cwm_caps_revision` | no | Capability revision applied (`2` since 1.1) |
+| `sit_cwm_review_notice` | no | `{ first_seen, approved_posts, snooze_until, done }` (`ReviewNotice`, 1.3.0). Holds at most three post ids |
 
 ### Uninstall
 
@@ -1304,8 +1307,8 @@ Only when `delete_data_on_uninstall` is on, it drops the activity table,
 deletes the options, removes all `_sit_cwm_*` post meta with a prepared `LIKE`
 delete, and strips the plugin's capabilities from **every** role — not just the four
 in `role_map()`, so grants a site owner added to custom roles are cleaned up
-too. It also deletes every user's `sit_cwm_dismissed_hints` user meta
-(`Promotions`, 1.2.0). On a network it runs for every site. Otherwise
+too. It also deletes every user's `sit_cwm_dismissed_hints` (1.2.0) and
+`sit_cwm_dismissed_offers` (1.3.0) user meta, both from `Promotions`. On a network it runs for every site. Otherwise
 behaviour is unchanged from 1.1.
 
 ---
@@ -1403,9 +1406,9 @@ never calls it. Pro's retention policy archives rows before pruning them.
 ### 7. `@wordpress/dataviews` is bundled, not a core script
 
 It is not registered by every supported WordPress version, so it ships inside
-`dashboard.js`. The bundled copy still unlocks core's private APIs
-(`wp-private-apis`, `wp-components`), so the DataViews version bounds the
-minimum WordPress version: `11.3.0` is pinned exactly and works on 6.8+
+`dashboard.js`. Since 1.3.0 it is the library's `/wp` build, which brings its
+own components instead of unlocking private ones from core, where WordPress 7.2
+removed several. `11.3.0` is pinned exactly and works on 6.8+
 ([details](DEVELOPMENT.md#bundle-size-and-wordpressdataviews)).
 
 *Pro follow-up:* none needed — newer DataViews become usable as the minimum
@@ -1641,7 +1644,7 @@ existence check, and applies to single and bulk requests alike.
 | General | No `eval()`, variable `include`, `unserialize()` of stored data | ✅ exception E4 |
 | | ABSPATH guard on every PHP file | ✅ every file in `includes/`, `admin/` and the main file (generated `assets/build/*.asset.php` excluded as build output; the vendored `freemius/` SDK is third-party code, excluded and never edited) |
 | | Uninstall cleanup only on the SDK's `after_uninstall`, only with the opt-in set | ✅ `Core\Uninstaller` (1.2.0; was `uninstall.php` guarded by `WP_UNINSTALL_PLUGIN`) |
-| | Nonces on non-REST forms/AJAX | ✅ only the settings form (Settings API nonce, `option_page_capability_sit_cwm_settings_group` → `sit_cwm_manage_workflows`); no `admin_post_`/AJAX handlers |
+| | Nonces on non-REST forms/AJAX | ✅ the settings form (Settings API nonce, `option_page_capability_sit_cwm_settings_group` → `sit_cwm_manage_workflows`) and four `admin_post_` handlers (`ActivityExport`, two in `Promotions`, `ReviewNotice`), each nonce first, then capability; no AJAX handlers |
 | | No secrets in the bootstrap JS object | ✅ `restNamespace`, `statuses`, capability flags, `postTypes`, `adminUrl` |
 
 ### Exceptions (allowed deliberately)

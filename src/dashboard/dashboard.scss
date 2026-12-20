@@ -7,6 +7,11 @@
 // into that unloaded chunk.
 @use "@wordpress/dataviews/build-style/style";
 
+// The date field's calendar, from the components version DataViews bundles.
+// WordPress prints these rules only in the versions that have the calendar
+// (7.1 does, 6.8 and 7.2 do not).
+@use "../../node_modules/@wordpress/dataviews/node_modules/@wordpress/components/src/calendar/style" as calendar;
+
 // Design A (20b). Colours come from the F15 tokens on the `sit-cwm-admin`
 // body class; the fallbacks keep the screen usable if they are missing.
 .sit-cwm-dashboard {

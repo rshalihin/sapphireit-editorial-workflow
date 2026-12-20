@@ -78,9 +78,10 @@ class GettingStartedPage implements Bootable {
 	 * The documentation home.
 	 *
 	 * @since 1.2.0
+	 * @since 1.3.0 The docs' new address; the old one redirects to it.
 	 * @var string
 	 */
-	const DOCS_URL = 'https://sapphireitlabs.com/editorial-workflow/docs';
+	const DOCS_URL = 'https://sapphireitlabs.com/docs/editorial-workflow/';
 
 	/**
 	 * The video tour. Empty until the video is published.
@@ -468,6 +469,7 @@ class GettingStartedPage implements Bootable {
 	 * "Learn and get help": tutorials, documentation and help cards.
 	 *
 	 * @since 1.2.0
+	 * @since 1.3.0 The docs link is tagged with its placement.
 	 *
 	 * @return string Escaped markup.
 	 */
@@ -482,7 +484,7 @@ class GettingStartedPage implements Bootable {
 		$cards .= $this->link_card(
 			__( 'Documentation', 'sapphireit-editorial-workflow' ),
 			$this->docs(),
-			static::DOCS_URL,
+			'' !== static::DOCS_URL ? Promotions::tagged_url( static::DOCS_URL, 'getting-started-docs' ) : '',
 			__( 'Browse all docs', 'sapphireit-editorial-workflow' )
 		);
 
@@ -544,13 +546,14 @@ class GettingStartedPage implements Bootable {
 	 * The help card: support forum, website and review links.
 	 *
 	 * @since 1.2.0
+	 * @since 1.3.0 The website link is tagged with its placement.
 	 *
 	 * @return string Escaped markup; empty when no link has a URL.
 	 */
 	private function help_card(): string {
 		$links = array(
 			array( static::SUPPORT_URL, __( 'Support forum', 'sapphireit-editorial-workflow' ), __( 'Ask a question or report a bug on WordPress.org.', 'sapphireit-editorial-workflow' ) ),
-			array( static::WEBSITE_URL, __( 'Plugin website', 'sapphireit-editorial-workflow' ), __( 'News, release notes and what is coming next.', 'sapphireit-editorial-workflow' ) ),
+			array( '' !== static::WEBSITE_URL ? Promotions::tagged_url( static::WEBSITE_URL, 'getting-started' ) : '', __( 'Plugin website', 'sapphireit-editorial-workflow' ), __( 'News, release notes and what is coming next.', 'sapphireit-editorial-workflow' ) ),
 			array( AdminFooter::REVIEW_URL, __( 'Rate the plugin', 'sapphireit-editorial-workflow' ), __( 'A review on WordPress.org helps other teams find it.', 'sapphireit-editorial-workflow' ) ),
 		);
 
@@ -657,7 +660,7 @@ class GettingStartedPage implements Bootable {
 		}
 
 		$html .= '</ul>';
-		$html .= '<p>' . esc_html__( 'Every action also requires permission to edit that piece of content. See WORKFLOW.md in the plugin folder for the full reference.', 'sapphireit-editorial-workflow' ) . '</p>';
+		$html .= '<p>' . esc_html__( 'Every action also requires permission to edit that piece of content. See the documentation for more.', 'sapphireit-editorial-workflow' ) . '</p>';
 
 		foreach ( $settings as $line ) {
 			$html .= '<p>' . esc_html( $line ) . '</p>';

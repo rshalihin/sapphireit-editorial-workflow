@@ -9,6 +9,7 @@
 namespace Sit_Cwm\Tests\Integration;
 
 use Sit_Cwm\Admin\Promotions;
+use Sit_Cwm\Admin\ReviewNotice;
 use Sit_Cwm\Core\Database;
 use Sit_Cwm\Core\Uninstaller;
 use Sit_Cwm\Workflow\Capabilities;
@@ -98,6 +99,7 @@ final class UninstallerTest extends WP_UnitTestCase {
 	 */
 	public function test_keeps_everything_when_deletion_not_opted_in() {
 		update_option( 'sit_cwm_settings', array( 'delete_data_on_uninstall' => false ) );
+		update_option( ReviewNotice::OPTION, array( 'done' => true ), false );
 		$post_id = self::factory()->post->create();
 		update_post_meta( $post_id, '_sit_cwm_status', 'review' );
 
@@ -106,6 +108,7 @@ final class UninstallerTest extends WP_UnitTestCase {
 		$this->assertSame( 'review', get_post_meta( $post_id, '_sit_cwm_status', true ) );
 		$this->assertTrue( $this->table_exists() );
 		$this->assertNotFalse( get_option( 'sit_cwm_settings' ) );
+		$this->assertSame( array( 'done' => true ), get_option( ReviewNotice::OPTION ) );
 		$this->assertTrue( get_role( 'administrator' )->has_cap( Capabilities::MANAGE_WORKFLOWS ) );
 	}
 
@@ -117,6 +120,7 @@ final class UninstallerTest extends WP_UnitTestCase {
 	public function test_removes_table_meta_caps_and_options_when_opted_in() {
 		update_option( 'sit_cwm_settings', array( 'delete_data_on_uninstall' => true ) );
 		update_option( Capabilities::REVISION_OPTION, 1 );
+		update_option( ReviewNotice::OPTION, array( 'done' => true ), false );
 		$post_id = self::factory()->post->create();
 		update_post_meta( $post_id, '_sit_cwm_status', 'review' );
 		update_post_meta( $post_id, '_sit_cwm_reviewer_id', 1 );
@@ -132,10 +136,11 @@ final class UninstallerTest extends WP_UnitTestCase {
 		$this->assertFalse( get_role( 'administrator' )->has_cap( Capabilities::MANAGE_WORKFLOWS ) );
 		$this->assertFalse( get_option( 'sit_cwm_settings' ) );
 		$this->assertFalse( get_option( Capabilities::REVISION_OPTION ) );
+		$this->assertFalse( get_option( ReviewNotice::OPTION ) );
 	}
 
 	/**
-	 * With the opt-in, every user's dismissed promotion hints go too; other
+	 * With the opt-in, every user's dismissed promotion hints and offers go too; other
 	 * user meta stays. Without it, they stay.
 	 *
 	 * @return void
@@ -143,15 +148,18 @@ final class UninstallerTest extends WP_UnitTestCase {
 	public function test_dismissed_hints_follow_the_opt_in() {
 		$user_id = self::factory()->user->create();
 		update_user_meta( $user_id, Promotions::DISMISSED_META, array( 'export' ) );
+		update_user_meta( $user_id, Promotions::DISMISSED_OFFERS_META, array( 'newyear80' ) );
 		update_user_meta( $user_id, 'other_plugin_key', 'kept' );
 
 		update_option( 'sit_cwm_settings', array( 'delete_data_on_uninstall' => false ) );
 		Uninstaller::run();
 		$this->assertSame( array( 'export' ), get_user_meta( $user_id, Promotions::DISMISSED_META, true ) );
+		$this->assertSame( array( 'newyear80' ), get_user_meta( $user_id, Promotions::DISMISSED_OFFERS_META, true ) );
 
 		update_option( 'sit_cwm_settings', array( 'delete_data_on_uninstall' => true ) );
 		Uninstaller::run();
 		$this->assertSame( '', get_user_meta( $user_id, Promotions::DISMISSED_META, true ) );
+		$this->assertSame( '', get_user_meta( $user_id, Promotions::DISMISSED_OFFERS_META, true ) );
 		$this->assertSame( 'kept', get_user_meta( $user_id, 'other_plugin_key', true ) );
 	}
 

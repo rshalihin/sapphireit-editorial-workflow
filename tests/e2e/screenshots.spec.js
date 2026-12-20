@@ -35,6 +35,7 @@ import {
 	openWorkflowSidebar,
 	rawPublish,
 	seedActivity,
+	setNotices,
 	setSettings,
 } from './utils';
 
@@ -67,7 +68,10 @@ async function settled( container ) {
 	const timeline = container.locator( '.sit-cwm-activity' );
 
 	await expect( timeline ).toBeVisible();
-	await expect( timeline ).toContainText( 'changed status from' );
+	// A local site can need more than the default five seconds here.
+	await expect( timeline ).toContainText( 'changed status from', {
+		timeout: 30000,
+	} );
 	await expect( timeline ).toHaveAttribute( 'aria-busy', 'false' );
 	await expect(
 		container.locator( '.sit-cwm-reviewer .components-spinner' )
@@ -75,16 +79,37 @@ async function settled( container ) {
 }
 
 /**
+ * Body of the post in shot 1, so the editor beside the sidebar is not empty.
+ *
+ * @type {string}
+ */
+const STORY_CONTENT = [
+	'On 4 March we open the new platform to every customer. This post explains what changes, who it helps and how to get started.',
+	'<h2 class="wp-block-heading">What is new</h2>',
+	'Teams can plan, write and publish from one place. Early customers cut the time from first draft to published page by almost a third.',
+	'<h2 class="wp-block-heading">Who gets it first</h2>',
+	'Existing customers move over in the first week. New accounts start on the new platform from day one, with nothing to install.',
+	'If you manage several sites, your account manager will contact you with a date that suits your team.',
+]
+	.map( ( block ) =>
+		block.startsWith( '<h2' )
+			? `<!-- wp:heading -->\n${ block }\n<!-- /wp:heading -->`
+			: `<!-- wp:paragraph -->\n<p>${ block }</p>\n<!-- /wp:paragraph -->`
+	)
+	.join( '\n\n' );
+
+/**
  * Posts to seed, with the workflow state each ends up in.
  *
  * Titles read like a real editorial queue: a screenshot full of "Test post 1"
  * tells a reader nothing about what the plugin is for.
  *
- * @type {Array<{title: string, status: string, due: string, reviewer: boolean, ai?: string}>}
+ * @type {Array<{title: string, status: string, due: string, reviewer: boolean, ai?: string, content?: string}>}
  */
 const POSTS = [
 	{
 		title: 'Q3 launch announcement',
+		content: STORY_CONTENT,
 		status: 'review',
 		ai: 'human',
 		due: '2030-03-04',
@@ -154,6 +179,9 @@ test.describe( 'Documentation screenshots', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllPosts();
 
+		// Neither 1.3.0 notice belongs in a listing image.
+		await setNotices( requestUtils, { review: 'reset', offer: false } );
+
 		const reviewer = await requestUtils
 			.rest( {
 				method: 'POST',
@@ -193,6 +221,7 @@ test.describe( 'Documentation screenshots', () => {
 				path: '/wp/v2/posts',
 				data: {
 					title: post.title,
+					content: post.content || '',
 					status: 'draft',
 					...( post.ai ? { sit_cwm_ai_origin: post.ai } : {} ),
 				},
@@ -336,6 +365,12 @@ test.describe( 'Documentation screenshots', () => {
 		] );
 	} );
 
+	test.afterEach( async ( { page } ) => {
+		await expect(
+			page.locator( '.sit-cwm-review-notice, .sit-cwm-offer-notice' )
+		).toHaveCount( 0 );
+	} );
+
 	test.afterAll( async ( { requestUtils } ) => {
 		await setSettings( requestUtils, {
 			publish_gate: {},
@@ -350,6 +385,10 @@ test.describe( 'Documentation screenshots', () => {
 		// administrator would not.
 		await loginAs( page, REVIEWER.username, REVIEWER.password );
 
+		// Narrower than the other shots: the listing scales the image down, and
+		// this keeps the sidebar's text readable there.
+		await page.setViewportSize( { width: 1080, height: 860 } );
+
 		const panel = await openWorkflowSidebar(
 			page,
 			ids[ 'Q3 launch announcement' ]
@@ -361,20 +400,20 @@ test.describe( 'Documentation screenshots', () => {
 		);
 		await settled( panel );
 
-		// The sidebar alone, not the whole editor: the panel is the subject.
-		// Clipping the page rather than screenshotting the element keeps the
-		// shot to what is actually painted — the panel's box runs past the
-		// viewport, and an element screenshot pads the overflow with blank.
-		const box = await panel.boundingBox();
-		const viewport = page.viewportSize();
+		// The editor beside the open sidebar, so the shot shows where the
+		// controls are. The toolbar above and the footer below say nothing
+		// about the plugin, so the sidebar's own height is the frame.
+		const sidebar = await page
+			.locator( '.interface-interface-skeleton__sidebar' )
+			.boundingBox();
 
 		await page.screenshot( {
 			path: shot( 1 ),
 			clip: {
-				x: box.x,
-				y: box.y,
-				width: box.width,
-				height: Math.min( box.height, viewport.height - box.y ),
+				x: 0,
+				y: sidebar.y,
+				width: sidebar.x + sidebar.width,
+				height: sidebar.height,
 			},
 		} );
 	} );
@@ -491,7 +530,9 @@ test.describe( 'Documentation screenshots', () => {
 		).toBeVisible();
 		await settled( panel );
 
-		// Clipped like shot 1: the panel's box runs past the viewport.
+		// The sidebar alone. Clipping the page rather than screenshotting the
+		// element keeps the shot to what is painted: the panel's box runs past
+		// the viewport, and an element screenshot pads the overflow with blank.
 		const box = await panel.boundingBox();
 		const viewport = page.viewportSize();
 

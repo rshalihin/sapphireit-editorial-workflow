@@ -385,6 +385,7 @@ final class PluginTest extends WP_UnitTestCase {
 	 *
 	 * @since 1.1.0
 	 * @since 1.2.0 Only the AI-origin stamper and the disclosure shortcode and block follow it.
+	 * @since 1.3.0 The review notice follows them.
 	 *
 	 * @return void
 	 */
@@ -403,7 +404,7 @@ final class PluginTest extends WP_UnitTestCase {
 		$this->assertSame( 20, has_action( 'sit_cwm_comment_added', array( $notifier, 'on_comment_added' ) ) );
 
 		$core = Plugin::BOOT_PHASES['core'];
-		$this->assertSame( array( 'notifications', 'governance.ai_stamper', 'disclosure.shortcode', 'disclosure.block' ), array_slice( $core, -4 ) );
+		$this->assertSame( array( 'notifications', 'governance.ai_stamper', 'disclosure.shortcode', 'disclosure.block', 'admin.review_notice' ), array_slice( $core, -5 ) );
 	}
 
 	/**

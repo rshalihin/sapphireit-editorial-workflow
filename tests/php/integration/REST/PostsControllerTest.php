@@ -402,6 +402,40 @@ final class PostsControllerTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A row whose activity route would answer 403 does not carry its latest
+	 * entry either.
+	 *
+	 * @since 1.3.0
+	 *
+	 * @return void
+	 */
+	public function test_last_activity_is_hidden_without_permission_to_view_activity() {
+		$contributor = $this->make_user( 'contributor' );
+		$post        = $this->make_post( $contributor, 'hiddenprobe', 'approved' );
+
+		$this->activity->log_comment( $post, 'Editors only', $this->make_user( 'editor' ) );
+
+		wp_set_current_user( $contributor );
+		$rows = $this->get_posts( array( 'search' => 'hiddenprobe' ) )->get_data();
+
+		$this->assertSame( 'comment_added', $rows[0]['last_activity']['action'], 'Their own draft.' );
+
+		// A contributor cannot edit their own post once it is live.
+		wp_update_post(
+			array(
+				'ID'          => $post,
+				'post_status' => 'publish',
+			)
+		);
+		$this->activity->log_comment( $post, 'Editors only', $this->make_user( 'editor' ) );
+		$rows = $this->get_posts( array( 'search' => 'hiddenprobe' ) )->get_data();
+
+		$this->assertCount( 1, $rows );
+		$this->assertFalse( $rows[0]['capabilities']['can_view_activity'] );
+		$this->assertNull( $rows[0]['last_activity'] );
+	}
+
+	/**
 	 * The query count does not grow with the number of rows, and stays within
 	 * the step 21 budget.
 	 *
